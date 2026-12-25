@@ -56,7 +56,7 @@ struct KtFrame
   uint64_t hidden;        // f16 4 channels, hidden state
   uint64_t warped;        // f16 RGBA, previous output warped to this frame
   uint64_t warpedHidden;  // f16 4 channels
-  uint64_t exposurePtr;   // f32, or 0 to use exposure
+  uint64_t exposurePtr;   // f32, never null: address of exposure if the application sets it on the host
   uint64_t embed;         // u8 128 channels, half resolution
   uint64_t features;      // E3M4 codes of the color pyramid, 16 per pixel: 0-3 hidden state, 4 weight of the
                           // previous hidden state, 5 gate of the history, 6-14 3x3 filter, 15 weight of the
@@ -237,7 +237,7 @@ float2 getSourcePosition(KtFrame* f, int h, int w)
 
 float3 encodeColor(KtFrame* f, float3 color)
 {
-  const float exposure = (f->exposurePtr != 0ull) ? *(float*)f->exposurePtr : f->exposure;
+  const float exposure = *(float*)f->exposurePtr;
   return transferForward(TRANSFER_PU, f->normScale, clamp(nanToZero(color * exposure), 0., FLT_MAX));
 }
 

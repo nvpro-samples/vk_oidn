@@ -10,6 +10,7 @@
 #include "kpunet_weights.h"
 #include "weights.h"
 #include <algorithm>
+#include <cstddef>
 #include <cstdlib>
 #include <functional>
 #include <memory>
@@ -713,8 +714,10 @@ namespace vkoidn {
     frame.motion    = images[6];
     frame.prevDepth    = historyBuffer.address + depthOffsets[frameIndex & 1];
     frame.dilatedDepth = historyBuffer.address + depthOffsets[~frameIndex & 1];
-    frame.exposurePtr = exposurePtr;
+    // The exposure is always read from a valid address: some implementations (e.g. lavapipe) perform loads from null
+    // pointers inside uniform branches that are not taken
     frame.exposure = exposurePtr ? 1.f : inputs.inputScale;
+    frame.exposurePtr = exposurePtr ? exposurePtr : historyBuffer.address + offsetof(KtFrame, exposure);
     for (int i = 0; i < 2; ++i)
     {
       const float jitter = std::isnan(inputs.jitterOffset[i]) ? 0.f : std::min(std::max(inputs.jitterOffset[i], -0.5f), 0.5f);
