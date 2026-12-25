@@ -9,6 +9,9 @@ vk_oidn runs the `RT` filter of [Intel® Open Image Denoise](https://github.com/
 optionally guided by albedo and normal images. The network weights are OIDN's; the GPU kernels
 and the runtime are vk_oidn's.
 
+The viewport filters of OIDN 3.0 (preview) are integrated in the same way, but have other networks and
+kernels, which are described in [viewport_filter.md](viewport_filter.md#how-it-works).
+
 ## 1. Integration in a Vulkan application
 
 The library never creates its own device, queue or command buffers. Like DLSS, it records work

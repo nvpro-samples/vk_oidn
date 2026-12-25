@@ -1,0 +1,537 @@
+run started 2026-12-25 11:05:20
+name, driver_version, power.limit [W], clocks.max.sm [MHz]
+NVIDIA RTX PRO 4500 Blackwell, 621.14, 200.00 W, 3090 MHz
+--- rt_high|1280x720 not counted: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 171.9 MB
+GPU time: 2.389 msec/image (50 runs)
+Batched wall-clock: 2.393 msec/image (50 runs)
+
+--- rt_fast|1280x720 not counted: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 113.7 MB
+GPU time: 1.288 msec/image (50 runs)
+Batched wall-clock: 1.292 msec/image (50 runs)
+
+--- spatial|1280x720 not counted: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 83.7 MB
+GPU time: 2.102 msec/image (50 runs)
+Batched wall-clock: 2.108 msec/image (50 runs)
+
+--- rt_high|1920x1080 not counted: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 385.6 MB
+GPU time: 5.493 msec/image (50 runs)
+Batched wall-clock: 5.497 msec/image (50 runs)
+
+--- rt_fast|1920x1080 not counted: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 256.2 MB
+GPU time: 3.117 msec/image (50 runs)
+Batched wall-clock: 3.121 msec/image (50 runs)
+
+--- spatial|1920x1080 not counted: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 182.9 MB
+GPU time: 4.687 msec/image (50 runs)
+Batched wall-clock: 4.692 msec/image (50 runs)
+
+--- rt_high|3840x2160 not counted: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 2, memory: 800.6 MB
+GPU time: 23.546 msec/image (50 runs)
+Batched wall-clock: 23.551 msec/image (50 runs)
+
+--- rt_fast|3840x2160 not counted: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 2, memory: 532.8 MB
+GPU time: 13.094 msec/image (50 runs)
+Batched wall-clock: 13.099 msec/image (50 runs)
+
+--- spatial|3840x2160 not counted: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 724.6 MB
+GPU time: 18.827 msec/image (50 runs)
+Batched wall-clock: 18.832 msec/image (50 runs)
+
+--- temporal|1280x720|1280x720 not counted: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1280x720, memory: 107.5 MB
+GPU time: 2.269 msec/image (50 runs)
+
+--- temporal|640x360|1280x720 not counted: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_640x360 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 640x360 -> 1280x720, memory: 102.2 MB
+GPU time: 2.146 msec/image (50 runs)
+
+--- temporal|1920x1080|1920x1080 not counted: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 1920x1080, memory: 235.8 MB
+GPU time: 5.038 msec/image (50 runs)
+
+--- temporal|1280x720|1920x1080 not counted: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1920x1080, memory: 227.0 MB
+GPU time: 4.894 msec/image (50 runs)
+
+--- temporal|960x540|1920x1080 not counted: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_960x540 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 960x540 -> 1920x1080, memory: 224.0 MB
+GPU time: 4.807 msec/image (50 runs)
+
+--- temporal|3840x2160|3840x2160 not counted: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_3840x2160 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 3840x2160 -> 3840x2160, memory: 936.7 MB
+GPU time: 20.194 msec/image (50 runs)
+
+--- temporal|1920x1080|3840x2160 not counted: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 3840x2160, memory: 889.2 MB
+GPU time: 19.301 msec/image (50 runs)
+
+--- rt_high|1280x720 rep 0: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 171.9 MB
+GPU time: 2.419 msec/image (50 runs)
+Batched wall-clock: 2.424 msec/image (50 runs)
+
+--- rt_fast|1280x720 rep 0: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 113.7 MB
+GPU time: 1.288 msec/image (50 runs)
+Batched wall-clock: 1.292 msec/image (50 runs)
+
+--- spatial|1280x720 rep 0: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 83.7 MB
+GPU time: 2.129 msec/image (50 runs)
+Batched wall-clock: 2.134 msec/image (50 runs)
+
+--- rt_high|1920x1080 rep 0: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 385.6 MB
+GPU time: 5.507 msec/image (50 runs)
+Batched wall-clock: 5.511 msec/image (50 runs)
+
+--- rt_fast|1920x1080 rep 0: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 256.2 MB
+GPU time: 3.139 msec/image (50 runs)
+Batched wall-clock: 3.147 msec/image (50 runs)
+
+--- spatial|1920x1080 rep 0: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 182.9 MB
+GPU time: 4.718 msec/image (50 runs)
+Batched wall-clock: 4.723 msec/image (50 runs)
+
+--- rt_high|3840x2160 rep 0: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 2, memory: 800.6 MB
+GPU time: 23.672 msec/image (50 runs)
+Batched wall-clock: 23.679 msec/image (50 runs)
+
+--- rt_fast|3840x2160 rep 0: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 2, memory: 532.8 MB
+GPU time: 13.121 msec/image (50 runs)
+Batched wall-clock: 13.127 msec/image (50 runs)
+
+--- spatial|3840x2160 rep 0: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 724.6 MB
+GPU time: 18.855 msec/image (50 runs)
+Batched wall-clock: 18.861 msec/image (50 runs)
+
+--- temporal|1280x720|1280x720 rep 0: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1280x720, memory: 107.5 MB
+GPU time: 2.267 msec/image (50 runs)
+
+--- temporal|640x360|1280x720 rep 0: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_640x360 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 640x360 -> 1280x720, memory: 102.2 MB
+GPU time: 2.144 msec/image (50 runs)
+
+--- temporal|1920x1080|1920x1080 rep 0: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 1920x1080, memory: 235.8 MB
+GPU time: 5.053 msec/image (50 runs)
+
+--- temporal|1280x720|1920x1080 rep 0: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1920x1080, memory: 227.0 MB
+GPU time: 4.886 msec/image (50 runs)
+
+--- temporal|960x540|1920x1080 rep 0: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_960x540 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 960x540 -> 1920x1080, memory: 224.0 MB
+GPU time: 4.809 msec/image (50 runs)
+
+--- temporal|3840x2160|3840x2160 rep 0: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_3840x2160 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 3840x2160 -> 3840x2160, memory: 936.7 MB
+GPU time: 20.202 msec/image (50 runs)
+
+--- temporal|1920x1080|3840x2160 rep 0: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 3840x2160, memory: 889.2 MB
+GPU time: 19.328 msec/image (50 runs)
+
+--- rt_high|1280x720 rep 1: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 171.9 MB
+GPU time: 2.409 msec/image (50 runs)
+Batched wall-clock: 2.413 msec/image (50 runs)
+
+--- rt_fast|1280x720 rep 1: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 113.7 MB
+GPU time: 1.289 msec/image (50 runs)
+Batched wall-clock: 1.293 msec/image (50 runs)
+
+--- spatial|1280x720 rep 1: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 83.7 MB
+GPU time: 2.116 msec/image (50 runs)
+Batched wall-clock: 2.121 msec/image (50 runs)
+
+--- rt_high|1920x1080 rep 1: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 385.6 MB
+GPU time: 5.510 msec/image (50 runs)
+Batched wall-clock: 5.514 msec/image (50 runs)
+
+--- rt_fast|1920x1080 rep 1: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 256.2 MB
+GPU time: 3.124 msec/image (50 runs)
+Batched wall-clock: 3.127 msec/image (50 runs)
+
+--- spatial|1920x1080 rep 1: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 182.9 MB
+GPU time: 4.702 msec/image (50 runs)
+Batched wall-clock: 4.707 msec/image (50 runs)
+
+--- rt_high|3840x2160 rep 1: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 2, memory: 800.6 MB
+GPU time: 23.672 msec/image (50 runs)
+Batched wall-clock: 23.677 msec/image (50 runs)
+
+--- rt_fast|3840x2160 rep 1: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 2, memory: 532.8 MB
+GPU time: 13.145 msec/image (50 runs)
+Batched wall-clock: 13.150 msec/image (50 runs)
+
+--- spatial|3840x2160 rep 1: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 724.6 MB
+GPU time: 18.840 msec/image (50 runs)
+Batched wall-clock: 18.847 msec/image (50 runs)
+
+--- temporal|1280x720|1280x720 rep 1: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1280x720, memory: 107.5 MB
+GPU time: 2.258 msec/image (50 runs)
+
+--- temporal|640x360|1280x720 rep 1: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_640x360 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 640x360 -> 1280x720, memory: 102.2 MB
+GPU time: 2.145 msec/image (50 runs)
+
+--- temporal|1920x1080|1920x1080 rep 1: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 1920x1080, memory: 235.8 MB
+GPU time: 5.043 msec/image (50 runs)
+
+--- temporal|1280x720|1920x1080 rep 1: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1920x1080, memory: 227.0 MB
+GPU time: 4.897 msec/image (50 runs)
+
+--- temporal|960x540|1920x1080 rep 1: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_960x540 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 960x540 -> 1920x1080, memory: 224.0 MB
+GPU time: 4.801 msec/image (50 runs)
+
+--- temporal|3840x2160|3840x2160 rep 1: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_3840x2160 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 3840x2160 -> 3840x2160, memory: 936.7 MB
+GPU time: 20.210 msec/image (50 runs)
+
+--- temporal|1920x1080|3840x2160 rep 1: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 3840x2160, memory: 889.2 MB
+GPU time: 19.283 msec/image (50 runs)
+
+--- rt_high|1280x720 rep 2: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 171.9 MB
+GPU time: 2.408 msec/image (50 runs)
+Batched wall-clock: 2.412 msec/image (50 runs)
+
+--- rt_fast|1280x720 rep 2: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 113.7 MB
+GPU time: 1.290 msec/image (50 runs)
+Batched wall-clock: 1.295 msec/image (50 runs)
+
+--- spatial|1280x720 rep 2: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 83.7 MB
+GPU time: 2.113 msec/image (50 runs)
+Batched wall-clock: 2.117 msec/image (50 runs)
+
+--- rt_high|1920x1080 rep 2: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 385.6 MB
+GPU time: 5.506 msec/image (50 runs)
+Batched wall-clock: 5.510 msec/image (50 runs)
+
+--- rt_fast|1920x1080 rep 2: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 256.2 MB
+GPU time: 3.119 msec/image (50 runs)
+Batched wall-clock: 3.123 msec/image (50 runs)
+
+--- spatial|1920x1080 rep 2: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 182.9 MB
+GPU time: 4.705 msec/image (50 runs)
+Batched wall-clock: 4.710 msec/image (50 runs)
+
+--- rt_high|3840x2160 rep 2: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 2, memory: 800.6 MB
+GPU time: 23.673 msec/image (50 runs)
+Batched wall-clock: 23.681 msec/image (50 runs)
+
+--- rt_fast|3840x2160 rep 2: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 2, memory: 532.8 MB
+GPU time: 13.134 msec/image (50 runs)
+Batched wall-clock: 13.139 msec/image (50 runs)
+
+--- spatial|3840x2160 rep 2: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 724.6 MB
+GPU time: 18.814 msec/image (50 runs)
+Batched wall-clock: 18.820 msec/image (50 runs)
+
+--- temporal|1280x720|1280x720 rep 2: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1280x720, memory: 107.5 MB
+GPU time: 2.258 msec/image (50 runs)
+
+--- temporal|640x360|1280x720 rep 2: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_640x360 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 640x360 -> 1280x720, memory: 102.2 MB
+GPU time: 2.162 msec/image (50 runs)
+
+--- temporal|1920x1080|1920x1080 rep 2: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 1920x1080, memory: 235.8 MB
+GPU time: 5.051 msec/image (50 runs)
+
+--- temporal|1280x720|1920x1080 rep 2: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1920x1080, memory: 227.0 MB
+GPU time: 4.899 msec/image (50 runs)
+
+--- temporal|960x540|1920x1080 rep 2: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_960x540 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 960x540 -> 1920x1080, memory: 224.0 MB
+GPU time: 4.825 msec/image (50 runs)
+
+--- temporal|3840x2160|3840x2160 rep 2: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_3840x2160 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 3840x2160 -> 3840x2160, memory: 936.7 MB
+GPU time: 20.209 msec/image (50 runs)
+
+--- temporal|1920x1080|3840x2160 rep 2: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 3840x2160, memory: 889.2 MB
+GPU time: 19.297 msec/image (50 runs)
+
+--- rt_high|1280x720 rep 3: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 171.9 MB
+GPU time: 2.408 msec/image (50 runs)
+Batched wall-clock: 2.411 msec/image (50 runs)
+
+--- rt_fast|1280x720 rep 3: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 113.7 MB
+GPU time: 1.290 msec/image (50 runs)
+Batched wall-clock: 1.294 msec/image (50 runs)
+
+--- spatial|1280x720 rep 3: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 83.7 MB
+GPU time: 2.115 msec/image (50 runs)
+Batched wall-clock: 2.120 msec/image (50 runs)
+
+--- rt_high|1920x1080 rep 3: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 385.6 MB
+GPU time: 5.521 msec/image (50 runs)
+Batched wall-clock: 5.524 msec/image (50 runs)
+
+--- rt_fast|1920x1080 rep 3: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 256.2 MB
+GPU time: 3.123 msec/image (50 runs)
+Batched wall-clock: 3.127 msec/image (50 runs)
+
+--- spatial|1920x1080 rep 3: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 182.9 MB
+GPU time: 4.701 msec/image (50 runs)
+Batched wall-clock: 4.705 msec/image (50 runs)
+
+--- rt_high|3840x2160 rep 3: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 2, memory: 800.6 MB
+GPU time: 23.674 msec/image (50 runs)
+Batched wall-clock: 23.679 msec/image (50 runs)
+
+--- rt_fast|3840x2160 rep 3: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 2, memory: 532.8 MB
+GPU time: 13.112 msec/image (50 runs)
+Batched wall-clock: 13.117 msec/image (50 runs)
+
+--- spatial|3840x2160 rep 3: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 724.6 MB
+GPU time: 18.819 msec/image (50 runs)
+Batched wall-clock: 18.825 msec/image (50 runs)
+
+--- temporal|1280x720|1280x720 rep 3: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1280x720, memory: 107.5 MB
+GPU time: 2.258 msec/image (50 runs)
+
+--- temporal|640x360|1280x720 rep 3: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_640x360 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 640x360 -> 1280x720, memory: 102.2 MB
+GPU time: 2.149 msec/image (50 runs)
+
+--- temporal|1920x1080|1920x1080 rep 3: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 1920x1080, memory: 235.8 MB
+GPU time: 5.038 msec/image (50 runs)
+
+--- temporal|1280x720|1920x1080 rep 3: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1920x1080, memory: 227.0 MB
+GPU time: 4.882 msec/image (50 runs)
+
+--- temporal|960x540|1920x1080 rep 3: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_960x540 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 960x540 -> 1920x1080, memory: 224.0 MB
+GPU time: 4.809 msec/image (50 runs)
+
+--- temporal|3840x2160|3840x2160 rep 3: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_3840x2160 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 3840x2160 -> 3840x2160, memory: 936.7 MB
+GPU time: 20.170 msec/image (50 runs)
+
+--- temporal|1920x1080|3840x2160 rep 3: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 3840x2160, memory: 889.2 MB
+GPU time: 19.271 msec/image (50 runs)
+
+--- rt_high|1280x720 rep 4: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 171.9 MB
+GPU time: 2.410 msec/image (50 runs)
+Batched wall-clock: 2.414 msec/image (50 runs)
+
+--- rt_fast|1280x720 rep 4: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 113.7 MB
+GPU time: 1.291 msec/image (50 runs)
+Batched wall-clock: 1.295 msec/image (50 runs)
+
+--- spatial|1280x720 rep 4: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1280x720.pfm --alb <BENCH_INPUTS>\albedo_1280x720.pfm --nrm <BENCH_INPUTS>\normal_1280x720.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 83.7 MB
+GPU time: 2.117 msec/image (50 runs)
+Batched wall-clock: 2.122 msec/image (50 runs)
+
+--- rt_high|1920x1080 rep 4: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 1, memory: 385.6 MB
+GPU time: 5.498 msec/image (50 runs)
+Batched wall-clock: 5.502 msec/image (50 runs)
+
+--- rt_fast|1920x1080 rep 4: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 1, memory: 256.2 MB
+GPU time: 3.123 msec/image (50 runs)
+Batched wall-clock: 3.127 msec/image (50 runs)
+
+--- spatial|1920x1080 rep 4: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_1920x1080.pfm --alb <BENCH_INPUTS>\albedo_1920x1080.pfm --nrm <BENCH_INPUTS>\normal_1920x1080.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 182.9 MB
+GPU time: 4.709 msec/image (50 runs)
+Batched wall-clock: 4.713 msec/image (50 runs)
+
+--- rt_high|3840x2160 rep 4: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q high -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm, tiles: 2, memory: 800.6 MB
+GPU time: 23.640 msec/image (50 runs)
+Batched wall-clock: 23.647 msec/image (50 runs)
+
+--- rt_fast|3840x2160 rep 4: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm -q fast -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rt_hdr_alb_nrm_small, tiles: 2, memory: 532.8 MB
+GPU time: 13.101 msec/image (50 runs)
+Batched wall-clock: 13.109 msec/image (50 runs)
+
+--- spatial|3840x2160 rep 4: <VK_OIDN_BUILD>\vk_oidn_denoise_test.exe --hdr <BENCH_INPUTS>\color_3840x2160.pfm --alb <BENCH_INPUTS>\albedo_3840x2160.pfm --nrm <BENCH_INPUTS>\normal_3840x2160.pfm --viewport -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvsd_col_alb_nrm, tiles: 1, memory: 724.6 MB
+GPU time: 18.832 msec/image (50 runs)
+Batched wall-clock: 18.839 msec/image (50 runs)
+
+--- temporal|1280x720|1280x720 rep 4: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1280x720, memory: 107.5 MB
+GPU time: 2.257 msec/image (50 runs)
+
+--- temporal|640x360|1280x720 rep 4: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_640x360 --size 1280 720 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 640x360 -> 1280x720, memory: 102.2 MB
+GPU time: 2.151 msec/image (50 runs)
+
+--- temporal|1920x1080|1920x1080 rep 4: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 1920x1080, memory: 235.8 MB
+GPU time: 5.042 msec/image (50 runs)
+
+--- temporal|1280x720|1920x1080 rep 4: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1280x720 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1280x720 -> 1920x1080, memory: 227.0 MB
+GPU time: 4.888 msec/image (50 runs)
+
+--- temporal|960x540|1920x1080 rep 4: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_960x540 --size 1920 1080 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 960x540 -> 1920x1080, memory: 224.0 MB
+GPU time: 4.812 msec/image (50 runs)
+
+--- temporal|3840x2160|3840x2160 rep 4: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_3840x2160 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 3840x2160 -> 3840x2160, memory: 936.7 MB
+GPU time: 20.180 msec/image (50 runs)
+
+--- temporal|1920x1080|3840x2160 rep 4: <VK_OIDN_BUILD>\vk_oidn_sequence_test.exe <BENCH_INPUTS>\sequence_1920x1080 --size 3840 2160 --frames 2 -n 50
+Device: NVIDIA RTX PRO 4500 Blackwell, cooperative matrices: yes
+Weights: rtvtdu_col_dsalb_nrm_rgh_z_mvzb, 1920x1080 -> 3840x2160, memory: 889.2 MB
+GPU time: 19.282 msec/image (50 runs)
+

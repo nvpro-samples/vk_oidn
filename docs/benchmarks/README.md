@@ -11,6 +11,7 @@ Denoise 2.5.1 (CUDA device). The protocol and the results are described in
 | [`gen_bench_inputs.py`](gen_bench_inputs.py) | random inputs for vk_oidn, with `oidnBenchmark`'s distributions |
 | [`bench_gpu.py`](bench_gpu.py) | main metric: GPU time per image (5 interleaved runs) |
 | [`bench_latency.py`](bench_latency.py) | secondary metric: per-image latency, `oidnBenchmark` method (5 interleaved runs) |
+| [`bench_viewport.py`](bench_viewport.py) | GPU time and memory of the [viewport filters](../viewport_filter.md) (5 interleaved runs) |
 | [`nsys_profile_all.py`](nsys_profile_all.py) | independent check with Nsight Systems (CUDA and Vulkan) |
 | [`accuracy.py`](accuracy.py) | accuracy of each implementation against the OIDN CPU device |
 | [`make_tables.py`](make_tables.py) | Markdown tables of the documentation, from `results/*.json` |

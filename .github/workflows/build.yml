@@ -2,7 +2,8 @@ name: Build
 
 # Builds vk_oidn on Windows and Linux with the Vulkan SDK (which provides slangc).
 # On Linux, the denoiser is also validated on lavapipe (Mesa's CPU Vulkan driver) against the
-# official Open Image Denoise CPU device, with the Khronos validation layer enabled.
+# official Open Image Denoise CPU device, with the Khronos validation layer enabled. The viewport filters are
+# validated against a reference implementation in Python.
 # Each build creates the SDK package (headers, prebuilt static libraries, CMake package files)
 # and checks that an application can link it. For version tags (v*), the packages are attached
 # to the GitHub release of the tag.
@@ -20,6 +21,8 @@ env:
   VULKAN_SDK_VERSION: 1.4.363.0
   # Official Open Image Denoise release used to create the reference images
   OIDN_VERSION: 2.5.1
+  # Commit of https://github.com/RenderKit/oidn-weights with the weights of the viewport filters
+  OIDN3_WEIGHTS_COMMIT: 8dbb37d77409ddc85afe581898600b2d6e175358
 
 jobs:
   build:
@@ -129,6 +132,23 @@ jobs:
           bash tests/scripts/run_validation.sh "$IMG"
           echo "== Storage image views =="
           bash tests/scripts/run_validation.sh "$IMG" --images
+
+      # Every layer in 41 configurations, compared with the reference implementation in kpunet_reference.py
+      - name: Validate the viewport filters on lavapipe (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          VK_DRIVER_FILES="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)"
+          export VK_DRIVER_FILES
+          WEIGHTS="$RUNNER_TEMP/oidn3_weights"
+          mkdir -p "$WEIGHTS"
+          for name in rtvsd_col_alb_nrm_i8 rtvtdu_col_dsalb_nrm_rgh_z_mvzb_i8; do
+            wget -q -O "$WEIGHTS/$name.tza" \
+              "https://media.githubusercontent.com/media/RenderKit/oidn-weights/${OIDN3_WEIGHTS_COMMIT}/$name.tza"
+          done
+          echo "== Parameters of the API =="
+          build/vk_oidn_api_test --validation
+          echo "== Viewport filters =="
+          JOBS=4 VK_OIDN_TEST_ARGS="--validation" bash tests/scripts/run_viewport_validation.sh "$WEIGHTS"
 
       # SDK package: Release (and Debug on Windows) libraries with the CMake package files
       - name: Build Debug (Windows)

@@ -67,6 +67,7 @@ namespace vkoidn {
     features11.storageBuffer16BitAccess = VK_TRUE;
     features12.bufferDeviceAddress = VK_TRUE;
     features12.shaderFloat16 = VK_TRUE;
+    features12.shaderInt8 = VK_TRUE; // viewport filters
     features12.vulkanMemoryModel = VK_TRUE;
     features12.vulkanMemoryModelDeviceScope = VK_TRUE;
     features13.subgroupSizeControl = VK_TRUE;

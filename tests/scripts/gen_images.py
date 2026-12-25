@@ -9,15 +9,18 @@ color is an average of a few "samples" with exponentially distributed noise and 
 which resembles Monte Carlo rendering noise. Requires numpy.
 
 Outputs in the directory: color.pfm (HDR), ldr.pfm (tone mapped), albedo.pfm, normal.pfm,
-clean.pfm (noise-free color).
+clean.pfm (noise-free color), alpha.pfm (that of the sphere, with noise).
 
 Usage:
-  gen_images.py output_dir width height [--seed N] [--spp N]
+  gen_images.py output_dir width height [--seed N] [--spp N] [--invalid]
+
+--invalid replaces some values with NaN, infinite, negative and very large ones.
 """
 
 import argparse
 import os
 import numpy as np
+from gen_sequence import invalidate
 
 
 def write_pfm(path, img):
@@ -28,7 +31,7 @@ def write_pfm(path, img):
     f.write(np.flipud(img).astype('<f4').tobytes())
 
 
-def generate(out, W, H, seed=1, spp=4):
+def generate(out, W, H, seed=1, spp=4, invalid=False):
   rng = np.random.default_rng(seed)
   y, x = np.mgrid[0:H, 0:W].astype(np.float32)
   u, v = x / W, y / H
@@ -63,7 +66,13 @@ def generate(out, W, H, seed=1, spp=4):
   fire = (rng.random((spp, H, W, 1)) < 0.002) * rng.exponential(30.0, (spp, H, W, 1))
   noisy = (samples + fire * clean[None]).mean(0).astype(np.float32)
 
+  alpha = (sphere[..., None] * (rng.random((spp, H, W, 1)) < 0.8).mean(0)).astype(np.float32)
+  if invalid:
+    for name, image in (('color', noisy), ('albedo', alb), ('normal', nrm), ('alpha', alpha)):
+      invalidate(image, name, rng)
+
   os.makedirs(out, exist_ok=True)
+  write_pfm(os.path.join(out, 'alpha.pfm'), alpha)
   write_pfm(os.path.join(out, 'color.pfm'), noisy)
   write_pfm(os.path.join(out, 'albedo.pfm'), alb)
   write_pfm(os.path.join(out, 'normal.pfm'), nrm)
@@ -78,5 +87,6 @@ if __name__ == '__main__':
   parser.add_argument('height', type=int)
   parser.add_argument('--seed', type=int, default=1)
   parser.add_argument('--spp', type=int, default=4)
+  parser.add_argument('--invalid', action='store_true')
   args = parser.parse_args()
-  generate(args.output_dir, args.width, args.height, args.seed, args.spp)
+  generate(args.output_dir, args.width, args.height, args.seed, args.spp, args.invalid)

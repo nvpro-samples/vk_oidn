@@ -2,8 +2,7 @@
 // Portions Copyright 2018 Intel Corporation (Open Image Denoise), modified by NVIDIA
 // SPDX-License-Identifier: Apache-2.0
 
-#include "context.h"
-#include "kernel_params.h"
+#include "denoiser_common.h"
 #include "weights.h"
 #include <algorithm>
 #include <climits>
@@ -18,29 +17,9 @@ namespace vkoidn {
   {
     constexpr int minTileAlignment = 16;           // spatial alignment of the tiles in pixels
     constexpr int defaultMaxTileSize = 2160 * 2160; // default maximum number of pixels per tile
-    constexpr size_t memoryAlignment = 256;
-
-    template<typename T> T ceilDiv(T a, T b) { return (a + b - 1) / b; }
-    template<typename T> T roundUp(T a, T b) { return ceilDiv(a, b) * b; }
 
     // Smallest integer >= a with remainder c when divided by b
     int roundUp(int a, int b, int c) { return (a + b - c - 1) / b * b + c; }
-
-    // Transfer functions (must match the shaders)
-    enum class Transfer { Linear = 0, SRGB = 1, PU = 2 };
-
-    float puForward(float y)
-    {
-      const float a = 1.41283765e+03f, b = 1.64593172e+00f, c = 4.31384981e-01f, d = -2.94139609e-03f;
-      const float e = 1.92653254e-01f, f = 6.26026094e-03f, g = 9.98620152e-01f;
-      const float y0 = 1.57945760e-06f, y1 = 3.22087631e-02f;
-      if (y <= y0)
-        return a * y;
-      else if (y <= y1)
-        return b * std::pow(y, c) + d;
-      else
-        return e * std::log(y + f) + g;
-    }
 
     float srgbForward(float y)
     {
@@ -101,34 +80,6 @@ namespace vkoidn {
         ++h; // may carry into the exponent, which is correct
       return uint16_t(sign | h);
     }
-
-    ImageParams getImageParams(const BufferImage& image, uint32_t width)
-    {
-      const uint32_t elementSize = (image.format == Format::eHalf) ? 2 : 4;
-      const uint32_t pixelByteStride = image.pixelByteStride ? image.pixelByteStride : image.channels * elementSize;
-      const uint32_t rowByteStride = image.rowByteStride ? image.rowByteStride : width * pixelByteStride;
-
-      ImageParams params;
-      params.ptr = image.address;
-      params.hByteStride = rowByteStride;
-      params.fmt = pixelByteStride | (image.channels << 24) | (image.format == Format::eHalf ? (1u << 28) : 0u);
-      return params;
-    }
-
-    bool isHalfFormat(VkFormat format)
-    {
-      return format == VK_FORMAT_R16G16B16A16_SFLOAT || format == VK_FORMAT_R16G16B16_SFLOAT ||
-             format == VK_FORMAT_R16G16_SFLOAT || format == VK_FORMAT_R16_SFLOAT;
-    }
-
-    bool isValidImage(const BufferImage& image)
-    {
-      const uint32_t elementSize = (image.format == Format::eHalf) ? 2 : 4;
-      return image.address != 0 && image.channels >= 1 && image.channels <= 3 &&
-             image.pixelByteStride < (1u << 24) &&
-             (image.pixelByteStride == 0 || image.pixelByteStride >= image.channels * elementSize) &&
-             (image.address % elementSize) == 0;
-    }
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -150,13 +101,10 @@ namespace vkoidn {
 
   private:
     // Tensor: f16 HWC with padded channels, allocated in the scratch buffer
-    struct Tensor
+    // The steps are the layers, input processing (-1) and output processing (numLayers).
+    struct Tensor : ScratchTensor
     {
       int C = 0, H = 0, W = 0;
-      size_t byteSize = 0;
-      size_t offset = 0;
-      int first = 0; // index of the producer (-1 = input processing)
-      int last = 0;  // index of the last consumer (numLayers = output processing)
     };
 
     struct Layer
@@ -183,8 +131,6 @@ namespace vkoidn {
     // Computes the tensor shapes and the scratch memory plan for the current tile size
     size_t planMemory();
     Result createPipelines(bool accF16);
-    void cmdAutoexposure(VkCommandBuffer cmd, const ImageParams& color, uint64_t resultAddress,
-                         const VkImageView* views);
 
     ContextImpl& ctx;
     DenoiserCreateInfo info;
@@ -206,47 +152,33 @@ namespace vkoidn {
     std::vector<Layer> layers;
     size_t scratchByteSize = 0;
 
-    // Autoexposure
-    int aeNumBinsH = 0, aeNumBinsW = 0, aeNumGroups = 0;
-    size_t aeByteSize = 0;
+    std::unique_ptr<Autoexposure> autoexposure; // HDR only
 
     // Pipelines
     VkPipeline inputPipeline = VK_NULL_HANDLE;
     VkPipeline outputPipeline = VK_NULL_HANDLE;
-    VkPipeline aeDownsamplePipeline = VK_NULL_HANDLE;
-    VkPipeline aeReducePipeline = VK_NULL_HANDLE;
-    VkPipeline aeReduceFinalPipeline = VK_NULL_HANDLE;
 
     // Pipelines for image view inputs/outputs (if supported)
     VkPipeline inputImagePipeline = VK_NULL_HANDLE;
     VkPipeline outputImagePipeline = VK_NULL_HANDLE;
-    VkPipeline aeDownsampleImagePipeline = VK_NULL_HANDLE;
 
     // GPU memory
     GpuBuffer weightBuffer;
     GpuBuffer stagingBuffer; // weights upload
     GpuBuffer scratchBuffer; // tensors
-    GpuBuffer aeBuffer;      // autoexposure bins, partial sums and result
     GpuBuffer extraBuffer;   // repacked weights (sub-pixel and experimental coopmat2 kernels)
     GpuBuffer extraStaging;
 
-    // Profiling (VK_OIDN_PROFILE=1): GPU time of each dispatch of the first tile, averaged over
-    // the executions and printed when the denoiser is destroyed
-    void cmdProfile(VkCommandBuffer cmd, uint32_t query);
-    void collectProfile();
-    VkQueryPool queryPool = VK_NULL_HANDLE;
-    uint32_t numQueries = 0;
-    bool profilePending = false;
-    bool profiling = false; // recording the first tile
-    std::vector<std::string> profileNames;
-    std::vector<double> profileTimes; // accumulated msec per entry
-    int profileCount = 0;
+    std::unique_ptr<Profiler> profiler; // GPU time of the dispatches of the first tile
   };
 
   Result Denoiser::create(Context& context, VkCommandBuffer cmd, const DenoiserCreateInfo& createInfo,
                           std::unique_ptr<Denoiser>& denoiser)
   {
     denoiser.reset();
+    if (createInfo.filter != Filter::eRT)
+      return createViewportDenoiser(static_cast<ContextImpl&>(context), cmd, createInfo, denoiser);
+
     auto impl = std::make_unique<DenoiserImpl>(static_cast<ContextImpl&>(context));
     const Result result = impl->init(cmd, createInfo);
     if (result == Result::eSuccess)
@@ -256,33 +188,17 @@ namespace vkoidn {
 
   DenoiserImpl::~DenoiserImpl()
   {
-    if (queryPool)
-    {
-      collectProfile();
-      if (profileCount > 0)
-      {
-        double total = 0;
-        printf("vk_oidn profile (%s, %dx%d, %d run(s), first tile):\n", weightsName.c_str(), tileW, tileH, profileCount);
-        for (size_t i = 0; i < profileNames.size(); ++i)
-        {
-          printf("  %-14s %8.3f ms\n", profileNames[i].c_str(), profileTimes[i] / profileCount);
-          total += profileTimes[i] / profileCount;
-        }
-        printf("  %-14s %8.3f ms\n", "total", total);
-      }
-      ctx.getFuncs().vkDestroyQueryPool(ctx.getDevice(), queryPool, ctx.getAllocator());
-    }
     ctx.destroyBuffer(weightBuffer);
     ctx.destroyBuffer(stagingBuffer);
     ctx.destroyBuffer(scratchBuffer);
-    ctx.destroyBuffer(aeBuffer);
     ctx.destroyBuffer(extraBuffer);
     ctx.destroyBuffer(extraStaging);
   }
 
   uint64_t DenoiserImpl::getMemoryUsage() const
   {
-    return weightBuffer.byteSize + scratchBuffer.byteSize + aeBuffer.byteSize + extraBuffer.byteSize;
+    return weightBuffer.byteSize + scratchBuffer.byteSize + extraBuffer.byteSize +
+           (autoexposure ? autoexposure->getByteSize() : 0);
   }
 
   size_t DenoiserImpl::planMemory()
@@ -325,47 +241,13 @@ namespace vkoidn {
     }
     tensors[numLayers].last = numLayers; // read by the output processing
 
-    // Assign offsets: largest tensors first, at the lowest offset not overlapping in memory with
-    // any already placed tensor whose lifetime overlaps
-    std::vector<int> order(tensors.size());
-    for (size_t i = 0; i < tensors.size(); ++i)
+    std::vector<ScratchTensor*> scratchTensors;
+    for (Tensor& tensor : tensors)
     {
-      tensors[i].byteSize = roundUp(size_t(tensors[i].C) * tensors[i].H * tensors[i].W * 2, memoryAlignment);
-      order[i] = int(i);
+      tensor.byteSize = size_t(tensor.C) * tensor.H * tensor.W * 2;
+      scratchTensors.push_back(&tensor);
     }
-    std::stable_sort(order.begin(), order.end(),
-                     [&](int a, int b) { return tensors[a].byteSize > tensors[b].byteSize; });
-
-    std::vector<int> placed;
-    size_t totalByteSize = 0;
-    for (int t : order)
-    {
-      Tensor& tensor = tensors[t];
-
-      // Collect the memory ranges of the live placed tensors, sorted by offset
-      std::vector<std::pair<size_t, size_t>> ranges;
-      for (int p : placed)
-      {
-        const Tensor& other = tensors[p];
-        if (other.first <= tensor.last && tensor.first <= other.last)
-          ranges.push_back({other.offset, other.offset + other.byteSize});
-      }
-      std::sort(ranges.begin(), ranges.end());
-
-      size_t offset = 0;
-      for (const auto& r : ranges)
-      {
-        if (offset + tensor.byteSize <= r.first)
-          break;
-        offset = std::max(offset, r.second);
-      }
-
-      tensor.offset = offset;
-      totalByteSize = std::max(totalByteSize, offset + tensor.byteSize);
-      placed.push_back(t);
-    }
-
-    return totalByteSize;
+    return planScratchMemory(scratchTensors);
   }
 
   Result DenoiserImpl::createPipelines(bool accF16)
@@ -378,17 +260,7 @@ namespace vkoidn {
     if (ctx.areImageViewsSupported())
     {
       if ((result = ctx.getPipeline("input_process_image", {}, false, inputImagePipeline, true)) != Result::eSuccess ||
-          (result = ctx.getPipeline("output_process_image", {}, false, outputImagePipeline, true)) != Result::eSuccess ||
-          (info.hdr &&
-           (result = ctx.getPipeline("autoexposure_downsample_image", {}, false, aeDownsampleImagePipeline, true)) != Result::eSuccess))
-        return result;
-    }
-
-    if (info.hdr)
-    {
-      if ((result = ctx.getPipeline("autoexposure_downsample", {}, false, aeDownsamplePipeline)) != Result::eSuccess ||
-          (result = ctx.getPipeline("autoexposure_reduce", {}, false, aeReducePipeline)) != Result::eSuccess ||
-          (result = ctx.getPipeline("autoexposure_reduce_final", {}, false, aeReduceFinalPipeline)) != Result::eSuccess)
+          (result = ctx.getPipeline("output_process_image", {}, false, outputImagePipeline, true)) != Result::eSuccess)
         return result;
     }
 
@@ -477,7 +349,8 @@ namespace vkoidn {
   {
     info = createInfo;
     if (!cmd || info.width == 0 || info.height == 0 || info.width > 65536 || info.height > 65536 ||
-        (info.normal && !info.albedo) || (info.hdr && info.srgb))
+        (info.normal && !info.albedo) || (info.hdr && info.srgb) || info.alpha ||
+        (info.inputWidth && info.inputWidth != info.width) || (info.inputHeight && info.inputHeight != info.height))
       return Result::eErrorInvalidArgument;
 
     // Select the weights (same rules as Open Image Denoise)
@@ -582,12 +455,8 @@ namespace vkoidn {
     // Autoexposure (on the whole image)
     if (info.hdr)
     {
-      aeNumBinsH = ceilDiv(H, autoexposureMaxBinSize);
-      aeNumBinsW = ceilDiv(W, autoexposureMaxBinSize);
-      const int numBins = aeNumBinsH * aeNumBinsW;
-      aeNumGroups = std::min(ceilDiv(numBins, autoexposureGroupSize), autoexposureGroupSize);
-      aeByteSize = roundUp(size_t(numBins) * 4 + size_t(aeNumGroups) * 8, memoryAlignment) + memoryAlignment;
-      if ((result = ctx.createBuffer(aeByteSize, false, aeBuffer)) != Result::eSuccess)
+      autoexposure = std::make_unique<Autoexposure>(ctx);
+      if ((result = autoexposure->init(H, W)) != Result::eSuccess)
         return result;
     }
 
@@ -703,21 +572,13 @@ namespace vkoidn {
                             0, 1, &barrier, 0, nullptr, 0, nullptr);
 
     // Profiling
-    if (getenv("VK_OIDN_PROFILE") && atoi(getenv("VK_OIDN_PROFILE")) > 0)
-    {
-      profileNames.push_back("input");
-      for (const Layer& layer : layers)
-        profileNames.push_back(layer.desc.name);
-      profileNames.push_back("output");
-      profileTimes.assign(profileNames.size(), 0.);
-      numQueries = uint32_t(profileNames.size()) * 2;
-
-      VkQueryPoolCreateInfo queryInfo{VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO};
-      queryInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
-      queryInfo.queryCount = numQueries;
-      if (fn.vkCreateQueryPool(ctx.getDevice(), &queryInfo, ctx.getAllocator(), &queryPool) != VK_SUCCESS)
-        queryPool = VK_NULL_HANDLE;
-    }
+    std::vector<std::string> stepNames = {"input"};
+    for (const Layer& layer : layers)
+      stepNames.push_back(layer.desc.name);
+    stepNames.push_back("output");
+    profiler = std::make_unique<Profiler>(ctx, weightsName + ", " + std::to_string(tileW) + "x" + std::to_string(tileH) +
+                                               ", first tile");
+    profiler->init(stepNames);
 
     // The packed weights are no longer needed on the host
     weightsBlob.clear();
@@ -725,66 +586,6 @@ namespace vkoidn {
     weights = Weights();
 
     return Result::eSuccess;
-  }
-
-  void DenoiserImpl::cmdProfile(VkCommandBuffer cmd, uint32_t query)
-  {
-    if (profiling)
-      ctx.getFuncs().vkCmdWriteTimestamp(cmd, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, queryPool, query);
-  }
-
-  void DenoiserImpl::collectProfile()
-  {
-    if (!profilePending)
-      return;
-    std::vector<uint64_t> timestamps(numQueries);
-    if (ctx.getFuncs().vkGetQueryPoolResults(ctx.getDevice(), queryPool, 0, numQueries,
-                                             timestamps.size() * sizeof(uint64_t), timestamps.data(),
-                                             sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) != VK_SUCCESS)
-      return; // not available yet
-
-    for (size_t i = 0; i < profileTimes.size(); ++i)
-      profileTimes[i] += double(timestamps[i * 2 + 1] - timestamps[i * 2]) * ctx.getTimestampPeriod() * 1e-6;
-    ++profileCount;
-    profilePending = false;
-  }
-
-  void DenoiserImpl::cmdAutoexposure(VkCommandBuffer cmd, const ImageParams& color, uint64_t resultAddress,
-                                     const VkImageView* views)
-  {
-    const int numBins = aeNumBinsH * aeNumBinsW;
-    const uint64_t bins   = aeBuffer.address;
-    const uint64_t sums   = bins + uint64_t(numBins) * 4;
-    const uint64_t counts = sums + uint64_t(aeNumGroups) * 4;
-
-    AutoexposureDownsampleParams downsample{};
-    downsample.src = color.ptr;
-    downsample.bins = bins;
-    downsample.srcHStride = color.hByteStride;
-    downsample.srcFmt = color.fmt;
-    downsample.H = H;
-    downsample.W = W;
-    if (views)
-    {
-      ctx.cmdPushImageViews(cmd, views);
-      ctx.cmdDispatch(cmd, aeDownsampleImagePipeline, downsample, uint32_t(aeNumBinsW), uint32_t(aeNumBinsH), 1, true);
-    }
-    else
-      ctx.cmdDispatch(cmd, aeDownsamplePipeline, downsample, uint32_t(aeNumBinsW), uint32_t(aeNumBinsH), 1);
-
-    AutoexposureReduceParams reduce{};
-    reduce.bins = bins;
-    reduce.sums = sums;
-    reduce.counts = counts;
-    reduce.size = numBins;
-    ctx.cmdDispatch(cmd, aeReducePipeline, reduce, uint32_t(aeNumGroups), 1, 1);
-
-    AutoexposureReduceFinalParams reduceFinal{};
-    reduceFinal.sums = sums;
-    reduceFinal.counts = counts;
-    reduceFinal.result = resultAddress;
-    reduceFinal.size = aeNumGroups;
-    ctx.cmdDispatch(cmd, aeReduceFinalPipeline, reduceFinal, 1, 1, 1);
   }
 
   Result DenoiserImpl::cmdDenoise(VkCommandBuffer cmd, const DenoiseInputs& inputs)
@@ -838,30 +639,31 @@ namespace vkoidn {
       output = getImageParams(inputs.output, info.width);
     }
 
+    if (inputs.inputScaleAddress % 4 != 0 || (inputs.inputScaleAddress && inputs.inputScaleView.view) ||
+        (inputs.inputScaleView.view && (!useViews || !autoexposure)))
+      return Result::eErrorInvalidArgument;
+
     // Previous executions may still access the internal resources
     ctx.cmdComputeBarrier(cmd);
 
-    if (queryPool)
-    {
-      // Profile one execution at a time: collect the results of the previous one if available
-      collectProfile();
-      if (!profilePending)
-      {
-        ctx.getFuncs().vkCmdResetQueryPool(cmd, queryPool, 0, numQueries);
-        profiling = true;
-        profilePending = true;
-      }
-    }
+    profiler->cmdBegin(cmd);
 
     // Input scale
     uint64_t inputScalePtr = 0;
     float inputScale = 1.f;
-    if (std::isnan(inputs.inputScale))
+    if (inputs.inputScaleAddress)
+      inputScalePtr = inputs.inputScaleAddress;
+    else if (inputs.inputScaleView.view)
+    {
+      autoexposure->cmdCopyFrom(cmd, inputs.inputScaleView.view);
+      inputScalePtr = autoexposure->getResultAddress();
+    }
+    else if (std::isnan(inputs.inputScale))
     {
       if (info.hdr)
       {
-        inputScalePtr = aeBuffer.address + aeByteSize - memoryAlignment;
-        cmdAutoexposure(cmd, color, inputScalePtr, views);
+        inputScalePtr = autoexposure->getResultAddress();
+        autoexposure->cmdCompute(cmd, color, views);
       }
     }
     else
@@ -919,19 +721,19 @@ namespace vkoidn {
         in.tileW = tileW1;
         in.inputScale = inputScale;
         in.normScale = normScale;
-        cmdProfile(cmd, 0);
+        profiler->cmdStepBegin(cmd, 0);
         if (useViews)
           ctx.cmdPushImageViews(cmd, views);
         ctx.cmdDispatch(cmd, useViews ? inputImagePipeline : inputPipeline, in,
                         ceilDiv(uint32_t(inputTensor.W), elementwiseGroupSizeX),
                         ceilDiv(uint32_t(inputTensor.H), elementwiseGroupSizeY), 1, useViews);
-        cmdProfile(cmd, 1);
+        profiler->cmdStepEnd(cmd, 0);
 
         // Convolutions
         for (size_t l = 0; l < layers.size(); ++l)
         {
           const Layer& layer = layers[l];
-          cmdProfile(cmd, uint32_t(l + 1) * 2);
+          profiler->cmdStepBegin(cmd, l + 1);
           const Tensor& src0 = tensors[layer.src0];
           ConvParams conv{};
           conv.src0 = scratch + src0.offset;
@@ -955,7 +757,7 @@ namespace vkoidn {
                           ceilDiv(uint32_t(layer.convW), uint32_t(layer.tileW)),
                           ceilDiv(uint32_t(layer.convH), uint32_t(layer.tileH)),
                           ceilDiv(uint32_t(conv.NB), uint32_t(layer.numFrags)));
-          cmdProfile(cmd, uint32_t(l + 1) * 2 + 1);
+          profiler->cmdStepEnd(cmd, l + 1);
         }
 
         // Output processing
@@ -976,14 +778,14 @@ namespace vkoidn {
         out.flags = flags | (useViews && isHalfFormat(inputs.outputView.format) ? 64u : 0u);
         out.outputScale = outputScale;
         out.rcpNormScale = rcpNormScale;
-        cmdProfile(cmd, numQueries - 2);
+        profiler->cmdStepBegin(cmd, layers.size() + 1);
         if (useViews)
           ctx.cmdPushImageViews(cmd, views);
         ctx.cmdDispatch(cmd, useViews ? outputImagePipeline : outputPipeline, out,
                         ceilDiv(uint32_t(tileW2), elementwiseGroupSizeX),
                         ceilDiv(uint32_t(tileH2), elementwiseGroupSizeY), 1, useViews);
-        cmdProfile(cmd, numQueries - 1);
-        profiling = false; // only the first tile is profiled
+        profiler->cmdStepEnd(cmd, layers.size() + 1);
+        profiler->end(); // only the first tile is profiled
       }
     }
 

@@ -40,6 +40,8 @@ namespace vkoidn {
     F(vkCmdDispatch)                                     \
     F(vkCmdPipelineBarrier)                              \
     F(vkCmdCopyBuffer)                                   \
+    F(vkCmdUpdateBuffer)                                 \
+    F(vkCmdFillBuffer)                                   \
     F(vkCreateQueryPool)                                 \
     F(vkDestroyQueryPool)                                \
     F(vkCmdResetQueryPool)                               \

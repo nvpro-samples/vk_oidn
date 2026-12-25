@@ -4,6 +4,7 @@
 // Checks that packed weight files parse correctly, that the embedded copies are identical to the
 // files, and that corrupted weights are rejected.
 
+#include "kpunet_weights.h"
 #include "weights.h"
 #include <cstdio>
 #include <cstring>
@@ -36,6 +37,25 @@ int main(int argc, char* argv[])
   {
     const std::vector<char> blob = readFile(argv[i]);
     const std::string name = getName(argv[i]);
+
+    // Weights of the viewport filters
+    if (blob.size() >= sizeof(kpunetWeightsMagic) && memcmp(blob.data(), kpunetWeightsMagic, sizeof(kpunetWeightsMagic)) == 0)
+    {
+      size_t embeddedSize = 0;
+      const void* embedded = getEmbeddedWeights(name.c_str(), &embeddedSize);
+      KpunetWeights weights, dummy;
+      const bool valid = weights.parse(blob.data(), blob.size()) && !dummy.parse(blob.data(), blob.size() / 2) &&
+                         (!embedded || (embeddedSize == blob.size() && memcmp(embedded, blob.data(), blob.size()) == 0));
+      if (valid)
+        printf("OK     %-26s %2u tensors, %6.2f MB GPU data, %s\n", name.c_str(), weights.header->numTensors,
+               weights.dataByteSize / (1024. * 1024.), embedded ? "embedded copy identical" : "not embedded");
+      else
+      {
+        printf("FAILED %s\n", name.c_str());
+        ++numErrors;
+      }
+      continue;
+    }
 
     Weights weights;
     std::string error;

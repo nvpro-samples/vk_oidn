@@ -8,7 +8,7 @@ if(POLICY CMP0141)
   cmake_policy(SET CMP0141 NEW)
 endif()
 
-project(vk_oidn VERSION 0.2.0 LANGUAGES CXX)
+project(vk_oidn VERSION 0.3.0 LANGUAGES CXX)
 
 option(VK_OIDN_EMBED_WEIGHTS "Embed the packed weights from the weights folder in the library" ON)
 option(VK_OIDN_BUILD_TESTS "Build the vk_oidn tests" ${PROJECT_IS_TOP_LEVEL})
@@ -50,8 +50,13 @@ add_library(vk_oidn STATIC
   include/vk_oidn/vk_oidn.h
   src/context.cpp
   src/context.h
+  src/debug_tensors.h
   src/denoiser.cpp
+  src/denoiser_common.cpp
+  src/denoiser_common.h
   src/kernel_params.h
+  src/kpunet_weights.h
+  src/viewport_denoiser.cpp
   src/vk_oidn.cpp
   src/vulkan_funcs.h
   src/weights.cpp
@@ -82,10 +87,15 @@ if(MSVC)
   target_compile_definitions(vk_oidn PRIVATE _CRT_SECURE_NO_WARNINGS) # getenv() for the debug variables
 endif()
 
-# Kernels: <name>|<entry point>|<comma-separated defines>
+# Kernels: <name>|<entry point>|<comma-separated defines>, from shaders/kpunet.slang if the name begins
+# with kp_ (viewport filters), shaders/kptemporal.slang if it begins with kt_, otherwise from shaders/vk_oidn.slang
 # Each kernel is compiled with float controls (FP16 round-to-nearest-even and denormal
 # preservation) and without them (suffix "_nofc") for devices which do not support them.
-set(VK_OIDN_SHADER ${CMAKE_CURRENT_SOURCE_DIR}/shaders/vk_oidn.slang)
+set(VK_OIDN_SHADERS
+  ${CMAKE_CURRENT_SOURCE_DIR}/shaders/common.slang
+  ${CMAKE_CURRENT_SOURCE_DIR}/shaders/kptemporal.slang
+  ${CMAKE_CURRENT_SOURCE_DIR}/shaders/kpunet.slang
+  ${CMAKE_CURRENT_SOURCE_DIR}/shaders/vk_oidn.slang)
 set(VK_OIDN_KERNELS
   "input_process|inputProcess|"
   "input_process_image|inputProcess|IMAGE_IO"
@@ -96,6 +106,7 @@ set(VK_OIDN_KERNELS
   "autoexposure_downsample_image|autoexposureDownsample|IMAGE_IO"
   "autoexposure_reduce|autoexposureReduce|"
   "autoexposure_reduce_final|autoexposureReduceFinal|"
+  "exposure_copy_image|exposureCopy|IMAGE_IO"
   "conv_simple|convSimple|"
   "conv_coopmat_mx2_nf2|convCoopMat|MX=2,N_FRAGS=2"
   "conv_coopmat_mx2_nf1|convCoopMat|MX=2,N_FRAGS=1"
@@ -105,6 +116,34 @@ set(VK_OIDN_KERNELS
   "conv_coopmat_up_nf1|convCoopMatUp|MX=2,N_FRAGS=1"
   "conv_coopmat_up_nf2_f16acc|convCoopMatUp|MX=2,N_FRAGS=2,ACC_F16"
   "conv_coopmat_up_nf1_f16acc|convCoopMatUp|MX=2,N_FRAGS=1,ACC_F16"
+  "kp_embed|kpEmbed|"
+  "kp_embed_simple|kpEmbedSimple|"
+  "kp_conv|kpConv|"
+  "kp_conv_n64|kpConv|CONV_NG=2"
+  "kp_conv_n128|kpConv|CONV_NG=4"
+  "kp_conv_simple|kpConvSimple|"
+  "kp_conv_upadd|kpConv|UPADD"
+  "kp_conv_upadd_n64|kpConv|UPADD,CONV_NG=2"
+  "kp_conv_upadd_n128|kpConv|UPADD,CONV_NG=4"
+  "kp_conv_upadd_simple|kpConvSimple|UPADD"
+  "kp_mlp|kpMlp|"
+  "kp_mlp_both|kpMlp|MLP_BOTH"
+  "kp_mlp_simple|kpMlpSimple|"
+  "kp_color|kpColor|"
+  "kp_color_image|kpColor|IMAGE_IO"
+  "kp_downsample|kpDownsample|"
+  "kp_filter|kpFilter|"
+  "kp_filter_image|kpFilter|IMAGE_IO"
+  "kp_filter3|kpFilter|FILTER_K=3"
+  "kp_filter3_image|kpFilter|FILTER_K=3,IMAGE_IO"
+  "kt_guide|ktGuide|"
+  "kt_guide_image|ktGuide|IMAGE_IO"
+  "kt_embed|ktEmbed|"
+  "kt_embed_image|ktEmbed|IMAGE_IO"
+  "kt_embed_simple|ktEmbedSimple|"
+  "kt_embed_simple_image|ktEmbedSimple|IMAGE_IO"
+  "kt_color|ktColor|"
+  "kt_color_image|ktColor|IMAGE_IO"
 )
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -116,6 +155,13 @@ foreach(kernel ${VK_OIDN_KERNELS})
   list(GET kernel_parts 0 kernel_name)
   list(GET kernel_parts 1 kernel_entry)
   list(GET kernel_parts 2 kernel_defines)
+  if(kernel_name MATCHES "^kp_")
+    set(kernel_shader ${CMAKE_CURRENT_SOURCE_DIR}/shaders/kpunet.slang)
+  elseif(kernel_name MATCHES "^kt_")
+    set(kernel_shader ${CMAKE_CURRENT_SOURCE_DIR}/shaders/kptemporal.slang)
+  else()
+    set(kernel_shader ${CMAKE_CURRENT_SOURCE_DIR}/shaders/vk_oidn.slang)
+  endif()
 
   set(define_args)
   if(kernel_defines)
@@ -129,14 +175,18 @@ foreach(kernel ${VK_OIDN_KERNELS})
   set(spv_nofc ${VK_OIDN_SPV_DIR}/${kernel_name}_nofc.spv)
   set(spv_tmp ${VK_OIDN_SPV_DIR}/${kernel_name}_tmp.spv)
   set(slangc_args -target spirv -profile spirv_1_5 -O1 -warnings-disable 41012 -default-image-format-unknown -entry ${kernel_entry} ${define_args})
+  if(kernel_name MATCHES "^k[pt]_")
+    # Keeps the rounding of the reference (slangc ignores 'precise' in the source): the quantized layers are identical
+    list(APPEND slangc_args -fp-mode precise)
+  endif()
   add_custom_command(
     OUTPUT ${spv} ${spv_nofc}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${VK_OIDN_SPV_DIR}
-    COMMAND ${VK_OIDN_SLANGC} ${VK_OIDN_SHADER} ${slangc_args} -denorm-mode-fp16 preserve -o ${spv_tmp}
+    COMMAND ${VK_OIDN_SLANGC} ${kernel_shader} ${slangc_args} -denorm-mode-fp16 preserve -o ${spv_tmp}
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/spirv_float_controls.py ${spv_tmp} ${spv}
     COMMAND ${CMAKE_COMMAND} -E remove ${spv_tmp}
-    COMMAND ${VK_OIDN_SLANGC} ${VK_OIDN_SHADER} ${slangc_args} -o ${spv_nofc}
-    DEPENDS ${VK_OIDN_SHADER} ${CMAKE_CURRENT_SOURCE_DIR}/tools/spirv_float_controls.py
+    COMMAND ${VK_OIDN_SLANGC} ${kernel_shader} ${slangc_args} -o ${spv_nofc}
+    DEPENDS ${VK_OIDN_SHADERS} ${CMAKE_CURRENT_SOURCE_DIR}/tools/spirv_float_controls.py
     COMMENT "vk_oidn: compiling kernel ${kernel_name}"
     VERBATIM
   )
@@ -177,11 +227,22 @@ add_custom_command(
   COMMENT "vk_oidn: embedding kernels"
   VERBATIM
 )
-target_sources(vk_oidn PRIVATE ${VK_OIDN_KERNELS_CPP} src/kernels.h ${VK_OIDN_SHADER})
-source_group("Shaders" FILES ${VK_OIDN_SHADER})
+target_sources(vk_oidn PRIVATE ${VK_OIDN_KERNELS_CPP} src/kernels.h ${VK_OIDN_SHADERS})
+source_group("Shaders" FILES ${VK_OIDN_SHADERS})
 
 # Embedded weights
 file(GLOB VK_OIDN_WEIGHT_FILES ${CMAKE_CURRENT_SOURCE_DIR}/weights/*.vkoidnw)
+foreach(file ${VK_OIDN_WEIGHT_FILES})
+  file(SIZE ${file} size)
+  if(size LESS 1024) # pointer file of Git LFS
+    if(DEFINED ENV{GITLAB_CI}) # the runner may not have Git LFS: check at least that the code compiles
+      message(WARNING "vk_oidn: ${file} has not been downloaded (Git LFS). The library is built WITHOUT it.")
+      list(REMOVE_ITEM VK_OIDN_WEIGHT_FILES ${file})
+    else()
+      message(FATAL_ERROR "vk_oidn: ${file} has not been downloaded. Run: git lfs pull")
+    endif()
+  endif()
+endforeach()
 if(VK_OIDN_EMBED_WEIGHTS)
   set(VK_OIDN_EMBEDDED_WEIGHTS_CPP ${CMAKE_CURRENT_BINARY_DIR}/generated/weights_embedded.cpp)
   add_custom_command(
@@ -207,8 +268,11 @@ if(VK_OIDN_BUILD_TESTS)
   target_include_directories(vk_oidn_weights_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
   add_test(NAME weights COMMAND vk_oidn_weights_test ${VK_OIDN_WEIGHT_FILES})
 
-  add_executable(vk_oidn_denoise_test tests/denoise_test.cpp)
-  target_link_libraries(vk_oidn_denoise_test PRIVATE vk_oidn Vulkan::Vulkan)
+  foreach(test denoise_test sequence_test api_test)
+    add_executable(vk_oidn_${test} tests/${test}.cpp tests/test_common.h)
+    target_link_libraries(vk_oidn_${test} PRIVATE vk_oidn Vulkan::Vulkan)
+    target_include_directories(vk_oidn_${test} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src) # debug_tensors.h
+  endforeach()
 endif()
 
 # Install rules: the SDK package (headers, static libraries with the embedded kernels and weights,

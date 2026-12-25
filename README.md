@@ -3,7 +3,8 @@
 Lightweight Vulkan denoiser based on [Intel® Open Image Denoise](https://github.com/RenderKit/oidn),
 designed to be embedded in Vulkan renderers like DLSS: the application enables a few device
 features, creates a denoiser, and records `cmdDenoise()` into its own command buffers. The library
-never submits work or waits on the host.
+never submits work or waits on the host. This is an independent port by NVIDIA, which is not affiliated with
+or endorsed by Intel.
 
 - Shaders written in [Slang](https://shader-slang.org), using tensor cores through
   `VK_KHR_cooperative_matrix` (with a fallback for other GPUs).
@@ -26,8 +27,8 @@ were made, issues found, experiments).
 
 **Status:** version 0.x: the API may still change between minor versions. Releases with the
 prebuilt SDK packages are on the [releases page](https://github.com/nvpro-samples/vk_oidn/releases).
-Example: the `oidn_denoiser` sample of vk_mini_samples (path-traced Cornell box, denoiser with
-albedo and normal guides).
+Example: the `oidn_denoiser` sample of [vk_mini_samples](https://github.com/nvpro-samples/vk_mini_samples)
+(path-traced Cornell box).
 
 ## Usage
 
@@ -121,6 +122,19 @@ raw logs and the scripts to reproduce them are in
 [docs/validation_and_performance.md](docs/validation_and_performance.md#performance) and
 [docs/benchmarks](docs/benchmarks).
 
+### Preview: viewport filters of Open Image Denoise 3.0
+
+`DenoiserCreateInfo::filter` also selects ports of the two new filters of Open Image Denoise 3.0 for
+interactive rendering, which predict the weights of small filters instead of the color:
+
+- `Filter::eViewportSpatial` (`RTViewportSpatialDenoise`) denoises single images.
+- `Filter::eViewportTemporal` (`RTViewportTemporalDenoiseUpscale`) denoises the frames of a real-time
+  renderer, reusing the previous ones, and upscales them up to 3x per axis.
+
+They are based on the 3.0.0-alpha version, whose models are work in progress, and may change. How to use
+them, how they were validated, their performance and their limitations are in
+[docs/viewport_filter.md](docs/viewport_filter.md).
+
 ## Adding vk_oidn to a project
 
 **Prebuilt SDK package** (recommended): each [release](https://github.com/nvpro-samples/vk_oidn/releases)
@@ -135,23 +149,33 @@ and the CMake package files. Nothing of vk_oidn is compiled; only the Vulkan hea
 ```cmake
 include(FetchContent)
 if(WIN32)
-  set(VK_OIDN_PACKAGE vk_oidn-0.2.0-windows-x64.zip)
+  set(VK_OIDN_PACKAGE vk_oidn-0.3.0-windows-x64.zip)
 else()
-  set(VK_OIDN_PACKAGE vk_oidn-0.2.0-linux-x64.tar.gz)
+  set(VK_OIDN_PACKAGE vk_oidn-0.3.0-linux-x64.tar.gz)
 endif()
 FetchContent_Declare(vk_oidn_sdk
-  URL https://github.com/nvpro-samples/vk_oidn/releases/download/v0.2.0/${VK_OIDN_PACKAGE})
+  URL https://github.com/nvpro-samples/vk_oidn/releases/download/v0.3.0/${VK_OIDN_PACKAGE})
 FetchContent_MakeAvailable(vk_oidn_sdk)
-find_package(vk_oidn 0.2 CONFIG REQUIRED PATHS ${vk_oidn_sdk_SOURCE_DIR} NO_DEFAULT_PATH)
+find_package(vk_oidn 0.3 CONFIG REQUIRED PATHS ${vk_oidn_sdk_SOURCE_DIR} NO_DEFAULT_PATH)
 target_link_libraries(my_app PRIVATE vk_oidn::vk_oidn)
 ```
 
 Applications built as RelWithDebInfo or MinSizeRel use the Release library. The checksums of the
 packages are in `SHA256SUMS.txt` of each release (use them with `URL_HASH SHA256=...`).
 
-**From the sources**: `FetchContent_Declare(vk_oidn GIT_REPOSITORY https://github.com/nvpro-samples/vk_oidn.git GIT_TAG v0.2.0)`
-and `FetchContent_MakeAvailable(vk_oidn)` give the same `vk_oidn::vk_oidn` target, built with the
-application (requires Python 3 and `slangc`, see below).
+**From the sources**, built with the application. This requires Python 3 and `slangc` (see
+[below](#building)):
+
+```cmake
+include(FetchContent)
+FetchContent_Declare(vk_oidn GIT_REPOSITORY https://github.com/nvpro-samples/vk_oidn.git GIT_TAG v0.3.0)
+FetchContent_MakeAvailable(vk_oidn)
+target_link_libraries(my_app PRIVATE vk_oidn::vk_oidn)
+```
+
+**Versions:** 0.3.0 adds the preview of the OIDN 3.0 filters. The RT filter, its results and its API are the same as in
+0.2.0. The preview can change in later versions: use a version tag, not `main`. The version before it is
+[`v0.2.0`](https://github.com/nvpro-samples/vk_oidn/releases/tag/v0.2.0).
 
 ## Building
 
@@ -182,8 +206,10 @@ release.
 
 ## Shaders
 
-All the kernels are written in [Slang](https://shader-slang.org), in a single file,
-[`shaders/vk_oidn.slang`](shaders/vk_oidn.slang). At build time, CMake compiles them to SPIR-V with
+All the kernels are written in [Slang](https://shader-slang.org):
+[`shaders/vk_oidn.slang`](shaders/vk_oidn.slang) for the RT filter, described here, and
+[`shaders/kpunet.slang`](shaders/kpunet.slang) and [`shaders/kptemporal.slang`](shaders/kptemporal.slang)
+for the [viewport filters](docs/viewport_filter.md). At build time, CMake compiles them to SPIR-V with
 `slangc` (from the Vulkan SDK) and embeds them in the library: an application ships no shader files.
 
 | Kernels | Purpose |

@@ -4,6 +4,7 @@
 #include "context.h"
 #include "kernels.h"
 #include "kernel_params.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -84,13 +85,24 @@ namespace vkoidn {
     VkPhysicalDeviceSubgroupSizeControlProperties subgroupSizeControlProps{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_PROPERTIES};
     props2.pNext = &subgroupProps;
     subgroupProps.pNext = &floatControlsProps;
+    VkPhysicalDeviceMaintenance3Properties maintenance3Props{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_3_PROPERTIES};
+    VkPhysicalDeviceMaintenance4Properties maintenance4Props{VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_4_PROPERTIES};
+    floatControlsProps.pNext = &maintenance3Props;
     if (isVulkan13)
-      floatControlsProps.pNext = &subgroupSizeControlProps;
+    {
+      maintenance3Props.pNext = &subgroupSizeControlProps;
+      subgroupSizeControlProps.pNext = &maintenance4Props;
+    }
     fn.vkGetPhysicalDeviceProperties2(physicalDevice, &props2);
+
+    maxBufferByteSize = maintenance3Props.maxMemoryAllocationSize;
+    if (isVulkan13)
+      maxBufferByteSize = std::min(maxBufferByteSize, maintenance4Props.maxBufferSize);
 
     subgroupSize = subgroupProps.subgroupSize;
     floatControls16 = floatControlsProps.shaderRoundingModeRTEFloat16 &&
-                      floatControlsProps.shaderDenormPreserveFloat16;
+                      floatControlsProps.shaderDenormPreserveFloat16 &&
+                      getEnvInt("VK_OIDN_FLOAT_CONTROLS", 1) != 0; // 0: test the variants for other devices
 
     // Subgroup size control is needed only if the subgroup size may vary (enabled by
     // enableRequiredFeatures())
@@ -101,7 +113,8 @@ namespace vkoidn {
     fn.vkGetPhysicalDeviceMemoryProperties(physicalDevice, &memProps);
 
     // Cooperative matrices: 16x16x16 FP16 with FP32 accumulation is required, FP16 accumulation
-    // is optional. Enabled by default only on NVIDIA GPUs (validated); VK_OIDN_COOPMAT=0/1
+    // is optional. The viewport filters use 16x16x32 u8 x s8 matrices, and up to 48 KB of shared
+    // memory. Enabled by default only on NVIDIA GPUs (validated); VK_OIDN_COOPMAT=0/1
     // disables/forces it.
     if (hasExtension(createInfo, VK_KHR_COOPERATIVE_MATRIX_EXTENSION_NAME) &&
         fn.vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR)
@@ -111,7 +124,7 @@ namespace vkoidn {
       std::vector<VkCooperativeMatrixPropertiesKHR> coopMatProps(count, {VK_STRUCTURE_TYPE_COOPERATIVE_MATRIX_PROPERTIES_KHR});
       fn.vkGetPhysicalDeviceCooperativeMatrixPropertiesKHR(physicalDevice, &count, coopMatProps.data());
 
-      bool accF32 = false, accF16 = false;
+      bool accF32 = false, accF16 = false, int8 = false;
       for (const auto& p : coopMatProps)
       {
         if (p.MSize == 16 && p.NSize == 16 && p.KSize == 16 &&
@@ -123,12 +136,20 @@ namespace vkoidn {
           else if (p.CType == VK_COMPONENT_TYPE_FLOAT16_KHR && p.ResultType == VK_COMPONENT_TYPE_FLOAT16_KHR)
             accF16 = true;
         }
+        if (p.MSize == 16 && p.NSize == 16 && p.KSize == 32 &&
+            p.AType == VK_COMPONENT_TYPE_UINT8_KHR && p.BType == VK_COMPONENT_TYPE_SINT8_KHR &&
+            p.CType == VK_COMPONENT_TYPE_SINT32_KHR && p.ResultType == VK_COMPONENT_TYPE_SINT32_KHR &&
+            p.scope == VK_SCOPE_SUBGROUP_KHR && !p.saturatingAccumulation)
+          int8 = true;
       }
 
       const int coopMatOption = getEnvInt("VK_OIDN_COOPMAT", -1);
       const bool isNVIDIA = props.vendorID == 0x10DE;
       coopMat = accF32 && (coopMatOption > 0 || (coopMatOption < 0 && isNVIDIA));
       coopMatAccF16 = coopMat && accF16;
+      // The largest workgroups of the kernels with 8-bit matrices have 16 subgroups, and 48 KB of shared memory
+      const uint32_t maxInvocations = std::min(props.limits.maxComputeWorkGroupInvocations, props.limits.maxComputeWorkGroupSize[0]);
+      coopMatInt8 = coopMat && int8 && props.limits.maxComputeSharedMemorySize >= 48 * 1024 && maxInvocations >= 16 * subgroupSize;
     }
 
     // EXPERIMENTAL: VK_NV_cooperative_matrix2 convolutions (VK_OIDN_CM2=1); the application must
@@ -146,15 +167,17 @@ namespace vkoidn {
     if (fn.vkCreatePipelineLayout(device, &layoutInfo, allocator, &pipelineLayout) != VK_SUCCESS)
       return Result::eErrorVulkan;
 
-    // Image views: storage images in a push descriptor set (color, albedo, normal, output)
+    // Image views: storage images in a push descriptor set (see cmdPushImageViews)
     if (hasExtension(createInfo, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME) && fn.vkCmdPushDescriptorSetKHR)
     {
-      VkDescriptorSetLayoutBinding bindings[4];
-      for (uint32_t i = 0; i < 4; ++i)
+      // Vulkan guarantees only 4 storage images
+      numImageViews = props.limits.maxPerStageDescriptorStorageImages >= maxImageViews ? maxImageViews : 4;
+      VkDescriptorSetLayoutBinding bindings[maxImageViews];
+      for (uint32_t i = 0; i < numImageViews; ++i)
         bindings[i] = {i, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr};
       VkDescriptorSetLayoutCreateInfo setLayoutInfo{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
       setLayoutInfo.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT_KHR;
-      setLayoutInfo.bindingCount = 4;
+      setLayoutInfo.bindingCount = numImageViews;
       setLayoutInfo.pBindings = bindings;
       if (fn.vkCreateDescriptorSetLayout(device, &setLayoutInfo, allocator, &imageSetLayout) != VK_SUCCESS)
         return Result::eErrorVulkan;
@@ -189,6 +212,8 @@ namespace vkoidn {
     buffer.byteSize = byteSize;
     if (byteSize == 0)
       return Result::eSuccess;
+    if (byteSize > maxBufferByteSize)
+      return Result::eErrorOutOfMemory;
 
     VkBufferCreateInfo bufferInfo{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
     bufferInfo.size = byteSize;
@@ -344,11 +369,11 @@ namespace vkoidn {
                             0, 1, &barrier, 0, nullptr, 0, nullptr);
   }
 
-  void ContextImpl::cmdPushImageViews(VkCommandBuffer cmd, const VkImageView views[4]) const
+  void ContextImpl::cmdPushImageViews(VkCommandBuffer cmd, const VkImageView* views, uint32_t count) const
   {
-    VkDescriptorImageInfo imageInfos[4];
-    VkWriteDescriptorSet writes[4];
-    for (uint32_t i = 0; i < 4; ++i)
+    VkDescriptorImageInfo imageInfos[maxImageViews];
+    VkWriteDescriptorSet writes[maxImageViews];
+    for (uint32_t i = 0; i < count; ++i)
     {
       imageInfos[i] = {VK_NULL_HANDLE, views[i], VK_IMAGE_LAYOUT_GENERAL};
       writes[i] = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET};
@@ -357,7 +382,7 @@ namespace vkoidn {
       writes[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
       writes[i].pImageInfo = &imageInfos[i];
     }
-    fn.vkCmdPushDescriptorSetKHR(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, imagePipelineLayout, 0, 4, writes);
+    fn.vkCmdPushDescriptorSetKHR(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, imagePipelineLayout, 0, count, writes);
   }
 
   void ContextImpl::cmdDispatch(VkCommandBuffer cmd, VkPipeline pipeline, const void* params, uint32_t paramsByteSize,

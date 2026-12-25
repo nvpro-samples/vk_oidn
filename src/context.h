@@ -33,9 +33,14 @@ namespace vkoidn {
     const char* getDeviceName() const override { return deviceName.c_str(); }
     bool areImageViewsSupported() const override { return imagePipelineLayout != VK_NULL_HANDLE; }
 
+    // Number of image views that the kernels can use: 8, or 4 if the device supports fewer storage images, which
+    // is not enough for the temporal viewport filter
+    uint32_t getMaxImageViews() const { return imagePipelineLayout ? numImageViews : 0; }
+
     const VulkanFuncs& getFuncs() const { return fn; }
     VkDevice getDevice() const { return device; }
     bool hasCoopMatAccF16() const { return coopMatAccF16; }
+    bool hasCoopMatInt8() const { return coopMatInt8; } // u8 x s8 -> s32
     bool useCoopMat2() const { return coopMat2; } // experimental
     uint32_t getSubgroupSize() const { return subgroupSize; }
     float getTimestampPeriod() const { return timestampPeriod; }
@@ -51,9 +56,10 @@ namespace vkoidn {
     Result getPipeline(const std::string& kernelName, const std::vector<uint32_t>& specConstants,
                        bool requireFullSubgroups, VkPipeline& pipeline, bool imageIO = false);
 
-    // Records the push descriptors of the image views (color, albedo, normal, output) for the
-    // kernels using image views
-    void cmdPushImageViews(VkCommandBuffer cmd, const VkImageView views[4]) const;
+    // Records the push descriptors of the image views (color, albedo, normal, output, and for the temporal
+    // viewport filter specular albedo, roughness, depth, motion) for the kernels using image views
+    static constexpr uint32_t maxImageViews = 8;
+    void cmdPushImageViews(VkCommandBuffer cmd, const VkImageView* views, uint32_t count = 4) const;
 
     // Records a dispatch followed by a compute -> compute memory barrier
     void cmdDispatch(VkCommandBuffer cmd, VkPipeline pipeline, const void* params, uint32_t paramsByteSize,
@@ -81,12 +87,15 @@ namespace vkoidn {
     VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
     VkDescriptorSetLayout imageSetLayout = VK_NULL_HANDLE; // push descriptors (image views)
     VkPipelineLayout imagePipelineLayout = VK_NULL_HANDLE;
+    uint32_t numImageViews = 0;
     VkPhysicalDeviceMemoryProperties memProps{};
+    VkDeviceSize maxBufferByteSize = ~VkDeviceSize(0);
     std::string deviceName;
 
     // Capabilities
     bool coopMat = false;
     bool coopMatAccF16 = false;
+    bool coopMatInt8 = false;
     bool coopMat2 = false;
     bool floatControls16 = false;
     bool subgroupSizeControl = false;

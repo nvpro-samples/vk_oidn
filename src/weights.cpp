@@ -11,7 +11,7 @@ namespace vkoidn {
   const void* getEmbeddedWeightsFile(const char* name, size_t* size);
 #endif
 
-  const void* getEmbeddedWeights(const char* name, size_t* byteSize)
+  const void* getEmbeddedWeights([[maybe_unused]] const char* name, size_t* byteSize)
   {
   #if defined(VK_OIDN_EMBEDDED_WEIGHTS)
     return getEmbeddedWeightsFile(name, byteSize);

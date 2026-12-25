@@ -109,7 +109,7 @@ def main():
   parser.add_argument('ref', help='commit, tag or branch of RenderKit/oidn-weights (e.g. a commit used by an OIDN release)')
   parser.add_argument('--oidn-version', help='Open Image Denoise release matching these weights (e.g. 2.6.0): '
                                              'updates weights/README.md and the CI reference')
-  parser.add_argument('--models', help='comma-separated models (default: those in the weights folder)')
+  parser.add_argument('--models', help='comma-separated models (default: those of the RT filter in the weights folder)')
   parser.add_argument('--source', help='local oidn-weights checkout with the LFS files, instead of downloading')
   parser.add_argument('--dry-run', action='store_true', help='download and pack, but do not replace any file')
   args = parser.parse_args()
@@ -117,7 +117,7 @@ def main():
   if args.models:
     models = [m.strip() for m in args.models.split(',') if m.strip()]
   else:
-    models = sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(WEIGHTS_DIR, '*.vkoidnw')))
+    models = sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(WEIGHTS_DIR, 'rt_*.vkoidnw')))
   if not models:
     sys.exit('no models to update')
 
