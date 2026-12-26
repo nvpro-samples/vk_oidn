@@ -232,10 +232,10 @@ frame is compared. The temporal filter has the history of the previous frames; t
 last one. Rendered with a development version of [vk_gltf_renderer](https://github.com/nvpro-samples/vk_gltf_renderer),
 with the `extended` scenes of [glTF Research Scenes](https://github.com/ErfanMo77/gltf-research-scenes).
 
-The spatial filter is close to the RT filter in high quality. The temporal filter is better by 1.6 to 3.5 dB at the same
-size in three of the four scenes, and still better there when it upscales from 2.25 times fewer pixels. In the
-classroom it is on par at the same size, and worse when it upscales. These are four scenes and one kind of motion: test
-the filters with your own content.
+The spatial filter is close to the RT filter in high quality. The temporal filter is better than the RT filter by 2.2 to
+3.4 dB at the same size in three of the four scenes, and still better there when it upscales from 2.25 times fewer
+pixels. In the classroom it is on par at the same size, and worse when it upscales. These are four scenes and one kind of
+motion: test the filters with your own content.
 
 ## Limitations
 
