@@ -8,7 +8,7 @@ if(POLICY CMP0141)
   cmake_policy(SET CMP0141 NEW)
 endif()
 
-project(vk_oidn VERSION 0.3.0 LANGUAGES CXX)
+project(vk_oidn VERSION 0.3.1 LANGUAGES CXX)
 
 option(VK_OIDN_EMBED_WEIGHTS "Embed the packed weights from the weights folder in the library" ON)
 option(VK_OIDN_BUILD_TESTS "Build the vk_oidn tests" ${PROJECT_IS_TOP_LEVEL})
@@ -67,7 +67,9 @@ add_library(vk_oidn::vk_oidn ALIAS vk_oidn)
 
 target_include_directories(vk_oidn PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<INSTALL_INTERFACE:include>)
 target_include_directories(vk_oidn PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(vk_oidn PUBLIC Vulkan::Headers)
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+target_link_libraries(vk_oidn PUBLIC Vulkan::Headers PRIVATE Threads::Threads) # the shaders are compiled in parallel
 target_compile_definitions(vk_oidn PRIVATE VK_NO_PROTOTYPES) # functions are loaded at runtime
 # Debug library named vk_oidnd so both configurations can be installed side by side; PIC so the
 # static library can be linked into shared libraries
@@ -88,11 +90,13 @@ if(MSVC)
 endif()
 
 # Kernels: <name>|<entry point>|<comma-separated defines>, from shaders/kpunet.slang if the name begins
-# with kp_ (viewport filters), shaders/kptemporal.slang if it begins with kt_, otherwise from shaders/vk_oidn.slang
+# with kp_ (viewport filters), shaders/kptemporal.slang if it begins with kt_, shaders/kpblock.slang if it begins with
+# kb_, otherwise from shaders/vk_oidn.slang
 # Each kernel is compiled with float controls (FP16 round-to-nearest-even and denormal
 # preservation) and without them (suffix "_nofc") for devices which do not support them.
 set(VK_OIDN_SHADERS
   ${CMAKE_CURRENT_SOURCE_DIR}/shaders/common.slang
+  ${CMAKE_CURRENT_SOURCE_DIR}/shaders/kpblock.slang
   ${CMAKE_CURRENT_SOURCE_DIR}/shaders/kptemporal.slang
   ${CMAKE_CURRENT_SOURCE_DIR}/shaders/kpunet.slang
   ${CMAKE_CURRENT_SOURCE_DIR}/shaders/vk_oidn.slang)
@@ -140,11 +144,49 @@ set(VK_OIDN_KERNELS
   "kt_guide_image|ktGuide|IMAGE_IO"
   "kt_embed|ktEmbed|"
   "kt_embed_image|ktEmbed|IMAGE_IO"
+  "kt_embed_direct|ktEmbedDirect|"
+  "kt_embed_direct_image|ktEmbedDirect|IMAGE_IO"
+  "kt_embed_direct_spatial|ktEmbedDirect|SPATIAL"
   "kt_embed_simple|ktEmbedSimple|"
   "kt_embed_simple_image|ktEmbedSimple|IMAGE_IO"
   "kt_color|ktColor|"
   "kt_color_image|ktColor|IMAGE_IO"
 )
+
+# Whole blocks of the network (shaders/kpblock.slang): kb_<input channels>_<channels>[_<options>]
+foreach(block
+    "128_96_expd_proj_pool" "96_96_expd_proj_pool" "96_128_expd_proj_pool" "128_128_expd_proj_pool" "128_192"
+    # Temporal filter
+    "192_128_fe64_planar" "128_96_up_expd_proj_fe64_planar" "96_96_up_expd_proj_fe64_planar"
+    "96_128_up_expd_proj_fe64_planar" "128_128_up_expd_fe128_planar"
+    # Spatial filter
+    "192_128_fe128" "128_96_up_expd_proj_fe128" "96_96_up_expd_proj_fe128" "96_128_up_expd_proj_fe128" "128_128_up_expd_fe128")
+  string(REGEX MATCH "^([0-9]+)_([0-9]+)" _ ${block})
+  set(defines "KB_K=${CMAKE_MATCH_1},KB_C=${CMAKE_MATCH_2}")
+  foreach(option expd:KB_EXPAND proj:KB_PROJECT pool:KB_POOL)
+    string(REPLACE ":" ";" option ${option})
+    list(GET option 0 suffix)
+    list(GET option 1 define)
+    if(block MATCHES "_${suffix}")
+      string(APPEND defines ",${define}=1")
+    else()
+      string(APPEND defines ",${define}=0")
+    endif()
+  endforeach()
+  if(block MATCHES "_fe([0-9]+)")
+    string(APPEND defines ",KB_FE=${CMAKE_MATCH_1}")
+  else()
+    string(APPEND defines ",KB_FE=0")
+  endif()
+  if(block MATCHES "_up")
+    string(APPEND defines ",UPADD=1")
+  endif()
+  if(block MATCHES "_planar")
+    string(APPEND defines ",KB_PLANAR=1")
+  endif()
+  list(APPEND VK_OIDN_KERNELS "kb_${block}|kpBlock|${defines}")
+endforeach()
+list(APPEND VK_OIDN_KERNELS "kb_layout|kpLayout|KB_K=32,KB_C=32,KB_EXPAND=0,KB_PROJECT=0,KB_POOL=0,KB_FE=0")
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
@@ -157,6 +199,8 @@ foreach(kernel ${VK_OIDN_KERNELS})
   list(GET kernel_parts 2 kernel_defines)
   if(kernel_name MATCHES "^kp_")
     set(kernel_shader ${CMAKE_CURRENT_SOURCE_DIR}/shaders/kpunet.slang)
+  elseif(kernel_name MATCHES "^kb_")
+    set(kernel_shader ${CMAKE_CURRENT_SOURCE_DIR}/shaders/kpblock.slang)
   elseif(kernel_name MATCHES "^kt_")
     set(kernel_shader ${CMAKE_CURRENT_SOURCE_DIR}/shaders/kptemporal.slang)
   else()
@@ -175,7 +219,7 @@ foreach(kernel ${VK_OIDN_KERNELS})
   set(spv_nofc ${VK_OIDN_SPV_DIR}/${kernel_name}_nofc.spv)
   set(spv_tmp ${VK_OIDN_SPV_DIR}/${kernel_name}_tmp.spv)
   set(slangc_args -target spirv -profile spirv_1_5 -O1 -warnings-disable 41012 -default-image-format-unknown -entry ${kernel_entry} ${define_args})
-  if(kernel_name MATCHES "^k[pt]_")
+  if(kernel_name MATCHES "^k[bpt]_")
     # Keeps the rounding of the reference (slangc ignores 'precise' in the source): the quantized layers are identical
     list(APPEND slangc_args -fp-mode precise)
   endif()

@@ -99,8 +99,15 @@ def compare(tensors, args, index=0, frame=None, state=None):
     print('%-10s %-16s identical %9.5f%%  %s%s' % (name, expected.shape, 100 * np.mean(diff == 0), text,
                                                  '  <-- WRONG' if wrong else ''))
 
-  def mlp(block, pool):
-    spat = gpu(block + '.spat')
+  def spat_conv(block, x):
+    """Output of the 3x3 convolution of a block, which is not stored if one kernel computes the whole block"""
+    result = net.conv(x, block + '.spat_conv')
+    if os.path.exists(os.path.join(frame_dir, block + '.spat.npy')):
+      check(block + '.spat', result)
+      return gpu(block + '.spat')
+    return result
+
+  def mlp(block, spat, pool):
     out = net.conv(net.conv(spat, block + '.expd_conv'), block + '.proj_conv', residual=spat)
     check(block, ref.max_pool(out) if pool else out)
 
@@ -160,8 +167,7 @@ def compare(tensors, args, index=0, frame=None, state=None):
   x = 'embed'
   for i in range(4):
     block = 'enc%d' % i
-    check(block + '.spat', net.conv(gpu(x), block + '.spat_conv'))
-    mlp(block, True)
+    mlp(block, spat_conv(block, gpu(x)), True)
     x = block
   check('enc4a', net.conv(gpu('enc3'), 'enc4a.spat_conv'))
   check('enc4b', net.conv(gpu('enc4a'), 'enc4b.spat_conv'))
@@ -169,12 +175,12 @@ def compare(tensors, args, index=0, frame=None, state=None):
   x = 'enc4b'
   for level, skip in ((3, 'enc2'), (2, 'enc1'), (1, 'enc0'), (0, 'embed')):
     block = 'dec%d' % level
-    check(block + '.spat', net.conv(ref.upsample_add(gpu(x), gpu(skip)), block + '.spat_conv'))
+    spat = spat_conv(block, ref.upsample_add(gpu(x), gpu(skip)))
     if level > 0:
-      mlp(block, False)
+      mlp(block, spat, False)
       features(block, level, gpu(block))
     else:
-      features(block, level, net.conv(gpu(block + '.spat'), block + '.expd_conv'))
+      features(block, level, net.conv(spat, block + '.expd_conv'))
     x = block
 
   if temporal:

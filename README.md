@@ -149,12 +149,12 @@ and the CMake package files. Nothing of vk_oidn is compiled; only the Vulkan hea
 ```cmake
 include(FetchContent)
 if(WIN32)
-  set(VK_OIDN_PACKAGE vk_oidn-0.3.0-windows-x64.zip)
+  set(VK_OIDN_PACKAGE vk_oidn-0.3.1-windows-x64.zip)
 else()
-  set(VK_OIDN_PACKAGE vk_oidn-0.3.0-linux-x64.tar.gz)
+  set(VK_OIDN_PACKAGE vk_oidn-0.3.1-linux-x64.tar.gz)
 endif()
 FetchContent_Declare(vk_oidn_sdk
-  URL https://github.com/nvpro-samples/vk_oidn/releases/download/v0.3.0/${VK_OIDN_PACKAGE})
+  URL https://github.com/nvpro-samples/vk_oidn/releases/download/v0.3.1/${VK_OIDN_PACKAGE})
 FetchContent_MakeAvailable(vk_oidn_sdk)
 find_package(vk_oidn 0.3 CONFIG REQUIRED PATHS ${vk_oidn_sdk_SOURCE_DIR} NO_DEFAULT_PATH)
 target_link_libraries(my_app PRIVATE vk_oidn::vk_oidn)
@@ -168,13 +168,14 @@ packages are in `SHA256SUMS.txt` of each release (use them with `URL_HASH SHA256
 
 ```cmake
 include(FetchContent)
-FetchContent_Declare(vk_oidn GIT_REPOSITORY https://github.com/nvpro-samples/vk_oidn.git GIT_TAG v0.3.0)
+FetchContent_Declare(vk_oidn GIT_REPOSITORY https://github.com/nvpro-samples/vk_oidn.git GIT_TAG v0.3.1)
 FetchContent_MakeAvailable(vk_oidn)
 target_link_libraries(my_app PRIVATE vk_oidn::vk_oidn)
 ```
 
-**Versions:** 0.3.0 adds the preview of the OIDN 3.0 filters. The RT filter, its results and its API are the same as in
-0.2.0. The preview can change in later versions: use a version tag, not `main`. The version before it is
+**Versions:** 0.3.1 makes the preview of the OIDN 3.0 filters faster on NVIDIA GPUs, with the same results and API as in
+0.3.0, which added them. The RT filter is the same as in 0.2.0. The preview can change in later versions: use a version
+tag, not `main`. The version before the preview is
 [`v0.2.0`](https://github.com/nvpro-samples/vk_oidn/releases/tag/v0.2.0).
 
 ## Building
@@ -208,8 +209,9 @@ release.
 
 All the kernels are written in [Slang](https://shader-slang.org):
 [`shaders/vk_oidn.slang`](shaders/vk_oidn.slang) for the RT filter, described here, and
-[`shaders/kpunet.slang`](shaders/kpunet.slang) and [`shaders/kptemporal.slang`](shaders/kptemporal.slang)
-for the [viewport filters](docs/viewport_filter.md). At build time, CMake compiles them to SPIR-V with
+[`shaders/kpunet.slang`](shaders/kpunet.slang), [`shaders/kpblock.slang`](shaders/kpblock.slang) and
+[`shaders/kptemporal.slang`](shaders/kptemporal.slang) for the
+[viewport filters](docs/viewport_filter.md). At build time, CMake compiles them to SPIR-V with
 `slangc` (from the Vulkan SDK) and embeds them in the library: an application ships no shader files.
 
 | Kernels | Purpose |
@@ -245,6 +247,7 @@ ones, to work on a kernel without relinking the application.
 | `VK_OIDN_CM2=1`      | experimental `VK_NV_cooperative_matrix2` convolutions (slower, see the docs) |
 | `VK_OIDN_SUBPIXEL=0` | disable the sub-pixel decomposition of the upsampling layers          |
 | `VK_OIDN_CONV_VARIANT=mx2_nf1` | force 1 (or 2) output blocks per workgroup in the convolutions (tuning) |
+| `VK_OIDN_BLOCK_KERNELS=0/2` | viewport filters: never use the block kernels / use them for all layer sizes (default: large layers, NVIDIA only) |
 | `VK_OIDN_KERNEL_DIR=<dir>` | load `<dir>/<kernel>.spv` instead of the embedded kernel when it exists (kernel development) |
 
 ## Weights

@@ -128,7 +128,14 @@ multiplied by the next weights and accumulated in registers. The activations are
 number that a matrix multiplication needs at a time, so that the loads of neighboring pixels are contiguous. Devices
 without these matrices use a fallback that gives the same results, but is slow.
 
-Kernels: [`shaders/kpunet.slang`](../shaders/kpunet.slang) and
+On NVIDIA GPUs, the larger layers use faster **block kernels** with the same results. A workgroup computes a whole block for
+a tile of pixels. The matrix elements that one invocation holds are vendor-specific: a small kernel measures the
+arrangement on the device, in the command buffer that creates the denoiser. If it is the expected one, the weights are
+packed so that the elements an invocation holds after one multiplication are already those it needs for the next one, and
+values move between layers without a trip through memory. Before that is confirmed, and with any other arrangement,
+the kernels above are used.
+
+Kernels: [`shaders/kpunet.slang`](../shaders/kpunet.slang), [`shaders/kpblock.slang`](../shaders/kpblock.slang) and
 [`shaders/kptemporal.slang`](../shaders/kptemporal.slang). Host code:
 [`src/viewport_denoiser.cpp`](../src/viewport_denoiser.cpp).
 
@@ -154,10 +161,9 @@ Instead, the validation has two steps:
      drivers round 16-bit floats differently, and 0.6% of the codes differ by 1.)
    - The colors and the other 16-bit floats differ by 0.1% at most, which is one rounding step.
 
-All 41 configurations (6346 comparisons of layers) pass on three implementations, without errors of the validation
-layer: NVIDIA (RTX PRO 4500
-Blackwell), AMD (integrated Radeon graphics, with the fallback kernels) and lavapipe, the software driver of Mesa (on
-Linux). The CI runs them on lavapipe.
+All 41 configurations (more than 6300 comparisons of layers) pass on three implementations, without errors of the
+validation layer: NVIDIA (RTX PRO 4500 Blackwell), AMD (integrated Radeon graphics, with the fallback kernels) and
+lavapipe, the software driver of Mesa (on Linux). The CI runs them on lavapipe.
 
 The few codes of the embedding that differ change the roundings of the following layers, so the outputs of two correct
 implementations are not identical. In the reference itself, changing 1 of the 131,072 codes of a 64x64 image by 1
@@ -178,33 +184,36 @@ GPU time per image in milliseconds: median [min-max] of 5 runs. The RT and spati
 
 | Resolution | RT filter, high quality | RT filter, fast quality | Spatial filter      |
 | ---------- | ----------------------- | ----------------------- | ------------------- |
-| 1280x720   | 2.41 [2.41-2.42]        | 1.29 [1.29-1.29]        | 2.12 [2.11-2.13]    |
-| 1920x1080  | 5.51 [5.50-5.52]        | 3.12 [3.12-3.14]        | 4.71 [4.70-4.72]    |
-| 3840x2160  | 23.67 [23.64-23.67]     | 13.12 [13.10-13.14]     | 18.83 [18.81-18.86] |
+| 1280x720   | 2.41 [2.40-2.45]        | 1.29 [1.29-1.31]        | 1.54 [1.53-1.54]    |
+| 1920x1080  | 5.50 [5.49-5.62]        | 3.12 [3.12-3.12]        | 3.31 [3.30-3.35]    |
+| 3840x2160  | 23.62 [23.59-23.98]     | 13.09 [13.09-13.36]     | 12.46 [12.45-12.62] |
 
 Temporal filter:
 
 | Output    | Input     | GPU time (ms)       | Memory (MB) |
 | --------- | --------- | ------------------- | ----------- |
-| 1280x720  | 1280x720  | 2.26 [2.26-2.27]    | 107.5       |
-| 1280x720  | 640x360   | 2.15 [2.14-2.16]    | 102.2       |
-| 1920x1080 | 1920x1080 | 5.04 [5.04-5.05]    | 235.8       |
-| 1920x1080 | 1280x720  | 4.89 [4.88-4.90]    | 227.0       |
-| 1920x1080 | 960x540   | 4.81 [4.80-4.83]    | 224.0       |
-| 3840x2160 | 3840x2160 | 20.20 [20.17-20.21] | 936.7       |
-| 3840x2160 | 1920x1080 | 19.28 [19.27-19.33] | 889.2       |
+| 1280x720  | 1280x720  | 1.71 [1.71-1.75]    | 108.2       |
+| 1280x720  | 640x360   | 1.50 [1.49-1.54]    | 102.9       |
+| 1920x1080 | 1920x1080 | 3.57 [3.56-3.58]    | 236.8       |
+| 1920x1080 | 1280x720  | 3.28 [3.28-3.31]    | 228.0       |
+| 1920x1080 | 960x540   | 3.16 [3.16-3.22]    | 224.9       |
+| 3840x2160 | 3840x2160 | 14.12 [14.12-14.16] | 938.0       |
+| 3840x2160 | 1920x1080 | 12.48 [12.48-12.49] | 890.5       |
 
 Memory allocated by the denoiser in MB:
 
 | Resolution | RT filter, high quality | RT filter, fast quality | Spatial filter |
 | ---------- | ----------------------- | ----------------------- | -------------- |
-| 1280x720   | 171.9                   | 113.7                   | 83.7           |
-| 1920x1080  | 385.6                   | 256.2                   | 182.9          |
-| 3840x2160  | 800.6 (tiled)           | 532.8 (tiled)           | 724.6          |
+| 1280x720   | 171.9                   | 113.7                   | 84.4           |
+| 1920x1080  | 385.6                   | 256.2                   | 183.8          |
+| 3840x2160  | 800.6 (tiled)           | 532.8 (tiled)           | 725.9          |
 
-On this GPU, the spatial filter takes 12 to 20% less time than the RT filter in high quality, and 1.4 to 1.6 times as
-long as in fast quality. The network of the temporal filter runs at the resolution of the output, so its time depends on
-the output much more than on the input: upscaling saves time in the renderer, not in the denoiser.
+On this GPU, the spatial filter takes 36 to 47% less time than the RT filter in high quality, and about as long as in fast
+quality: 19% more at 1280x720, 5% less at 3840x2160. The network of the temporal filter runs at the resolution of the
+output, so its time depends on the output much more than on the input: upscaling saves time mostly in the renderer.
+
+With the kernels of version 0.3.0, the spatial and temporal filters took 1.3 to 1.5 times as long, measured in the same way
+(the times of the RT filter are the same in both measurements).
 
 Machine: NVIDIA RTX PRO 4500 Blackwell, driver 621.14, power limit 200 W (default). Each run is a batch of 50 images
 after a warm-up batch of 50, measured with Vulkan timestamps, with 32-bit float images in video memory. The filters
@@ -246,6 +255,9 @@ motion: test the filters with your own content.
   spatial filter.
 - The temporal filter is made for motion. When a still image accumulates samples, the filters without history get
   closer to the converged image.
+- On GPUs without cooperative matrices, use small images. An integrated AMD Radeon GPU needs about 0.5 s for the spatial
+  filter at 320x180 (RT filter: 0.1 s). At 1920x1080, one image takes longer than the 2 seconds that Windows allows by
+  default for a GPU job, and Windows can then reset the GPU, which also affects other applications.
 - With driver 621.14, some frames take much longer for up to 2 seconds, once, about 4 seconds after an application
   starts to denoise continuously: the driver seems to recompile shaders with cooperative matrices in the background. The
   RT filter is affected too. The speed is the same before and after.
