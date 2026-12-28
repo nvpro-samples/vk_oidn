@@ -173,7 +173,7 @@ FetchContent_MakeAvailable(vk_oidn)
 target_link_libraries(my_app PRIVATE vk_oidn::vk_oidn)
 ```
 
-**Versions:** 0.3.1 makes the preview of the OIDN 3.0 filters faster on NVIDIA GPUs, with the same results and API as in
+**Versions:** 0.3.1 makes the preview of the OIDN 3.0 filters faster on NVIDIA GPUs, with the same quality and API as in
 0.3.0, which added them. The RT filter is the same as in 0.2.0. The preview can change in later versions: use a version
 tag, not `main`. The version before the preview is
 [`v0.2.0`](https://github.com/nvpro-samples/vk_oidn/releases/tag/v0.2.0).
